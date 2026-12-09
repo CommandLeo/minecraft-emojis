@@ -1,0 +1,165 @@
+import fs from "node:fs";
+
+import { Cache, temporaryCache, userCacheDir } from "#core/cache";
+import { DEFAULT_MC_VERSION, DEFAULT_PACKS, type PackSpec } from "#core/config";
+import { printBlankLine, printSection, printStep, printWarning, setSilent, setStepWidth } from "#core/log";
+
+import { ensureModrinthPack } from "./modrinth.ts";
+import { PackStack, dirPackFiles, findPackRoot, readPackMeta, type PackInfo } from "./package.ts";
+import { ensureVanilla, resolveMcVersionInfo } from "./vanilla.ts";
+
+export interface PackOverrides {
+  mcVersion?: string;
+  /** Cache directory; `null` uses a temporary cache, omitted uses the OS user cache. */
+  cacheDir?: string | null;
+  /** Pack names to leave out. The base pack cannot be skipped. */
+  skip?: string[];
+  /** Pack name -> version number, or "latest". */
+  versions?: Record<string, string>;
+  /** Extra disabled asset paths, keyed by pack name. */
+  disable?: Array<{ pack: string; path: string }>;
+  /** Local pack directories, prepended to the stack. */
+  dirs?: Array<{ name: string; path: string }>;
+  /** Re-resolve Modrinth versions against the API instead of reusing the cache. */
+  refreshPacks?: boolean;
+  /** Suppress logging; defaults to true for direct library calls. */
+  silent?: boolean;
+}
+
+export interface PackSetup {
+  cache: Cache;
+  mcVersion: string;
+  packs: PackInfo[];
+  stack: PackStack;
+  /** Closes open archives and removes a temporary cache. */
+  dispose(): void;
+}
+
+function cloneSpecs(): PackSpec[] {
+  return DEFAULT_PACKS.map(spec => ({
+    ...spec,
+    source: { ...spec.source },
+    disable: [...(spec.disable ?? [])],
+  }));
+}
+
+function localPack(spec: PackSpec & { source: { kind: "dir"; path: string } }): PackInfo {
+  const path = findPackRoot(spec.source.path);
+  const meta = readPackMeta(path);
+  return {
+    name: spec.name,
+    path,
+    files: dirPackFiles(path),
+    source: "dir",
+    base: spec.base ?? false,
+    disable: spec.disable ?? [],
+    format: meta?.pack_format,
+    description: meta?.description,
+  };
+}
+
+/** Resolves every configured pack, downloading and extracting what is missing. */
+export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSetup> {
+  if (overrides.silent !== false) setSilent(true);
+  const cache = overrides.cacheDir === null ? temporaryCache() : new Cache(overrides.cacheDir ?? userCacheDir());
+  const skipped = new Set(overrides.skip ?? []);
+
+  let specs = cloneSpecs();
+  if (skipped.has(specs.find(spec => spec.base)?.name ?? "vanilla")) {
+    throw new Error("cannot skip the base pack; it defines the block list");
+  }
+
+  for (const spec of specs) {
+    const version = overrides.versions?.[spec.name];
+    if (version && spec.source.kind === "modrinth") spec.source.version = version;
+  }
+
+  const localSpecs: PackSpec[] = (overrides.dirs ?? []).map(dir => ({
+    name: dir.name,
+    source: { kind: "dir", path: dir.path },
+    disable: [],
+  }));
+  specs = [...localSpecs, ...specs];
+
+  const known = new Set(specs.map(spec => spec.name));
+  for (const name of skipped) {
+    if (!known.has(name)) printWarning(`unknown pack '${name}'`);
+  }
+
+  specs = specs.filter(spec => !skipped.has(spec.name));
+  for (const extra of overrides.disable ?? []) {
+    for (const spec of specs) {
+      if (spec.name === extra.pack) (spec.disable ??= []).push(extra.path);
+    }
+    if (!specs.some(spec => spec.name === extra.pack)) {
+      printWarning(`--disable: no pack named '${extra.pack}'`);
+    }
+  }
+  for (const name of Object.keys(overrides.versions ?? {})) {
+    const spec = specs.find(candidate => candidate.name === name);
+    if (!spec) printWarning(`--pack-version: no pack named '${name}'`);
+    else if (spec.source.kind !== "modrinth") {
+      printWarning(`--pack-version: '${name}' is not a Modrinth pack; ignored`);
+    }
+  }
+
+  const hasVanilla = specs.some(spec => spec.source.kind === "vanilla");
+  const resolved = hasVanilla
+    ? await resolveMcVersionInfo(overrides.mcVersion ?? DEFAULT_MC_VERSION, cache)
+    : { id: overrides.mcVersion ?? DEFAULT_MC_VERSION, fallbacks: [] };
+  const mcVersion = resolved.id;
+
+  printSection("Resource packs");
+  setStepWidth([...specs.map(spec => spec.name), "client.jar"]);
+  const packs: PackInfo[] = [];
+  try {
+    for (const spec of specs) {
+      let pack: PackInfo;
+      if (spec.source.kind === "dir") {
+        pack = localPack(spec as PackSpec & { source: { kind: "dir"; path: string } });
+        printStep(spec.name, `local · ${pack.path}`);
+      } else if (spec.source.kind === "vanilla") {
+        const vanilla = await ensureVanilla(mcVersion, cache);
+        pack = {
+          ...vanilla,
+          name: spec.name,
+          base: spec.base ?? true,
+          disable: spec.disable ?? [],
+        };
+      } else {
+        pack = await ensureModrinthPack(
+          {
+            name: spec.name,
+            disable: spec.disable,
+            project: spec.source.project,
+            version: spec.source.version,
+          },
+          mcVersion,
+          resolved.fallbacks,
+          cache,
+          overrides.refreshPacks ?? false,
+        );
+        pack.base = spec.base ?? false;
+      }
+      packs.push(pack);
+    }
+  } catch (error) {
+    for (const pack of packs) pack.files?.close?.();
+    if (cache.temporary) fs.rmSync(cache.dir, { recursive: true, force: true });
+    throw error;
+  }
+
+  printBlankLine();
+
+  const stack = new PackStack(packs);
+  return {
+    cache,
+    mcVersion,
+    packs,
+    stack,
+    dispose() {
+      stack.close();
+      if (cache.temporary) fs.rmSync(cache.dir, { recursive: true, force: true });
+    },
+  };
+}

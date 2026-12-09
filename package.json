@@ -1,0 +1,74 @@
+{
+  "name": "minecraft-emojis",
+  "version": "1.0.0",
+  "description": "Generate 2D Minecraft emojis and inventory icons from resource-pack models and textures",
+  "keywords": [
+    "minecraft",
+    "minecraft-emojis"
+  ],
+  "homepage": "https://github.com/CommandLeo/minecraft-emojis#readme",
+  "bugs": "https://github.com/CommandLeo/minecraft-emojis/issues",
+  "license": "LGPL-3.0-or-later",
+  "author": "CommandLeo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CommandLeo/minecraft-emojis.git"
+  },
+  "bin": {
+    "minecraft-emojis": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "imports": {
+    "#core/*": "./src/core/*.ts",
+    "#packs/*": "./src/packs/*.ts",
+    "#render/*": "./src/render/*.ts",
+    "#emoji/*": "./src/emoji/*.ts",
+    "#inventory/*": "./src/inventory/*.ts",
+    "#commands/*": "./src/commands/*.ts"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "emojis": "bun run src/cli.ts render-emojis -c .cache",
+    "inventory": "bun run src/cli.ts render-inventory -c .cache",
+    "sheet": "bun run src/cli.ts render-sheet emojis -c .cache",
+    "sheet:inventory": "bun run src/cli.ts render-sheet inventory -c .cache",
+    "list": "bun run src/cli.ts list-emojis",
+    "blocks": "bun run src/cli.ts list-blocks",
+    "verify": "bun run src/cli.ts list-packs -c .cache && bun test",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "bun run build",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "env-paths": "^4.0.0",
+    "node-stream-zip": "^1.17.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^22.20.5",
+    "@types/pngjs": "^6.0.5",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "tsdown": "^0.23.9",
+    "typescript": "7.1.0-beta"
+  },
+  "engines": {
+    "node": ">=22.20.0"
+  }
+}

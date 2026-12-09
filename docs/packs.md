@@ -1,0 +1,42 @@
+# Resource packs and cache
+
+## Default stack
+
+1. Fancy Dust (`fancy-dust`, Modrinth) gives redstone wire 3D models and power indicators. It comes first, so the resolver uses its `redstone_wire` blockstate instead of Redstone Tweaks' version.
+2. 3D Rails (`rails-3d`, Modrinth) gives rails actual geometry.
+3. Redstone Tweaks (`redstone-tweaks`, Modrinth) supplies redstone-specific models. The default config disables its outlined concrete and wool, custom iron door, lectern, daylight detector and jukebox assets, so the set keeps vanilla's look.
+4. Vanilla (the latest full release by default) is the base pack and the source of the block list.
+
+Pack priority follows array order. The first pack containing an asset is used. The defaults live in `src/core/config.ts`. Modrinth packs are unpinned. On first use the resolver picks the newest published version that lists the selected Minecraft version. For a snapshot it tries the snapshot, then the full release the snapshot leads to, then the closest earlier release. The choice is cached, so later runs keep using it; pass `--refresh-packs` to re-resolve against Modrinth and pick up a newer release. An already cached version is reused, so a refresh only downloads what changed. Pass `--pack-version redstone-tweaks=2.5.6` to pin a version explicitly. `list-packs` warns when the chosen pack does not list the selected version, naming the highest version it does list.
+
+`--pack-dir name=path` adds a local pack at the front of the stack, which is useful while iterating on a pack. `--disable pack:blockstates/foo.json` adds a path or `*` glob to that pack's ignore list; local packs accept it too. `--skip-pack name` also works for a local pack name.
+
+The resolver reuses a cached pack even when it does not list the selected Minecraft version. The command warns and renders anyway. Pass `--refresh-packs` to look for a newer version.
+
+## Cache
+
+The cache lives in the OS user cache directory by default:
+
+| OS      | Path                                                          |
+| ------- | ------------------------------------------------------------- |
+| Linux   | `$XDG_CACHE_HOME/minecraft-data` or `~/.cache/minecraft-data` |
+| macOS   | `~/Library/Caches/minecraft-data`                             |
+| Windows | `%LOCALAPPDATA%\minecraft-data\Cache`                         |
+
+Pass `-c .cache` to keep it beside the project instead. `--no-cache` downloads into a temporary directory that is removed when the command exits; it wins over `-c`.
+
+```text
+<cache>/
+  version_manifest_v2.json
+  jars/<version>/client.jar
+  packs/<modrinth-project>/<version>/pack.zip
+  packs/<modrinth-project>/<version>/source.json
+```
+
+The generator takes the client JAR from Mojang, verifies its SHA1, and reads it directly as the vanilla resource pack, so it extracts no assets. Packs stay zipped the same way. The generator selects Modrinth files by project slug and resolved version, verifies them, and reads them from the archive. Each cached pack keeps a `source.json` with the project, version, URL, hash and game versions, so version selection works without the API. The generator writes nothing outside the cache and `out/`.
+
+Jars live at the same `jars/<version>/client.jar` path used by [minecraft-data-extraction](https://github.com/CommandLeo/minecraft-data-extraction), and both default to the same `minecraft-data` cache root, so the generator downloads the client JAR once and reuses it.
+
+The resolver refreshes the version manifest for `latest`, `release` and `snapshot` at most once an hour. It uses a cached copy if the refresh fails. A concrete version reuses the cached copy, and the resolver refreshes the cache once when that id is missing.
+
+The generator ignores pack overlays. The default packs only ship empty overlay folders.
