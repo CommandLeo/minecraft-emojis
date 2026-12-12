@@ -141,6 +141,7 @@ export function buildEmojiRegistry(resolver: PackResolver): EmojiRegistry {
   // whether they were authored or generated.
   const emojis = [...blockEmojis, ...items.defs].toSorted((a, b) => a.name.localeCompare(b.name));
   const primaryEmojis = buildPrimaryEmojis(blocks, emojis);
-  const itemEmojis = buildItemEmojis(items.items, items.sprites, primaryEmojis);
+  const modelNames = new Set(emojis.filter(def => def.kind === "model").map(def => def.name));
+  const itemEmojis = buildItemEmojis(items.items, items.sprites, primaryEmojis, modelNames);
   return new EmojiRegistry(emojis, skipped, primaryEmojis, itemEmojis);
 }

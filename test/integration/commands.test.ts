@@ -128,7 +128,7 @@ describe("render command output", () => {
     fs.writeFileSync(path.join(out, "inventory", "apple.png"), "old");
     fs.writeFileSync(path.join(out, "inventory", "manifest.json"), JSON.stringify(sentinel));
 
-    await runRenderInventory(["shield"], { ...base(), out, shading: true, clean: true });
+    await runRenderInventory(["air"], { ...base(), out, shading: true, clean: true });
 
     expect(fs.existsSync(path.join(out, "inventory", "apple.png"))).toBe(true);
     expect(readJson(path.join(out, "inventory", "manifest.json"))).toEqual(sentinel);

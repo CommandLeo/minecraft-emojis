@@ -22,7 +22,7 @@ Run `list-blocks` to see the status of every block, or `inspect-block` to debug 
 
 The generator also reads `items/*.json`. An item whose definition resolves to a flat `builtin/generated` model becomes an item sprite built from its `layer0...N` textures, sampled nearest-neighbour at the output size. The generator applies constant and numeric default tints per layer. Items without a flat inventory model fall back to the block emoji for the same id (logs, chests, banners and similar).
 
-An item sprite named after an item that has no block form keeps the plain item id (`apple`, `diamond_sword`). An item that also names a block always gets an `_item` suffix (`acacia_sapling_item`, `torch_item`, `barrier_item`), so the sprite never stands in for the block emoji. Both stay in the set. `registry.itemEmojis` maps every item id to its item sprite or block emoji. `shield` has only a special entity model and gets no entry. The four rail items are the one sprite exception. Their flat icons are the same picture as the straight rail top view, so they map to `rail_straight_top` and the powered, detector and activator equivalents.
+An item sprite named after an item that has no block form keeps the plain item id (`apple`, `diamond_sword`). An item that also names a block always gets an `_item` suffix (`acacia_sapling_item`, `torch_item`, `barrier_item`), so the sprite never stands in for the block emoji. Both stay in the set. `registry.itemEmojis` maps every item id to its item sprite, block emoji or same-named hand-built model. `shield` is the one hand-built model with no block form, so it maps straight to `shield`. The four rail items are the one sprite exception. Their flat icons are the same picture as the straight rail top view, so they map to `rail_straight_top` and the powered, detector and activator equivalents.
 
 ## Inventory icons
 
@@ -30,7 +30,7 @@ A second set renders one icon per item in the GUI pose from the creative invento
 
 The renderer applies the model's `display.gui` transform: scale, rotation about the model center, then translation, followed by an orthographic camera. Flat models keep the sprite compositor. Composite models (beds) apply each node's `transformation`. The renderer scales down and centers geometry that leaves the 16-unit icon (beds, shelves).
 
-Special-renderer items (chests, shulkers, heads, banners, pots, conduit, copper golems) reuse the matching hand-built emoji model, posed with the special base model's `display.gui` and `gui_light`. The renderer drops a base pose's Z roll because the hand-built models are already y-up, which keeps the copper golem statue upright. Item models that have a Redstone Tweaks `block/<name>/no_indicator/<model>` sibling use it, so droppers and dispensers do not show the powered band. Hoppers, doors and pistons already use flat or indicator-free models. The generator skips `shield`, which has no hand-built model, and `air`. Icons default to 128 px; the GUI face light is on unless `--no-shading` is passed.
+Special-renderer items (chests, shulkers, heads, banners, pots, conduit, copper golems, shield) reuse the matching hand-built emoji model, posed with the special base model's `display.gui` and `gui_light`. The renderer drops a base pose's 180° Z roll because the hand-built models are already y-up, which keeps the copper golem statue upright; smaller GUI tilts such as the shield's stay. Item models that have a Redstone Tweaks `block/<name>/no_indicator/<model>` sibling use it, so droppers and dispensers do not show the powered band. Hoppers, doors and pistons already use flat or indicator-free models. `air` is the only skipped item. Icons default to 128 px; the GUI face light is on unless `--no-shading` is passed.
 
 ## Explicit definitions
 
@@ -41,7 +41,7 @@ Directional and stateful extra emojis live in `src/emoji/variants/` and `src/emo
 - `variants/signs.ts` covers hanging sign front and side views.
 - `variants/mature.ts` covers `<block>_mature` for plants whose young base stays useful, and bee nest and beehive `_full` states.
 - `variants/redstone.ts` covers lamps, observers, pistons, droppers, diodes, rails, hoppers, torches, copper bulbs and crafters.
-- `specials/` covers models with no block geometry: chests (normal, trapped, ender and copper), shulker boxes, bells, skulls and heads, decorated pots, banner tops, conduit, copper golem statues, fluids, redstone dust, note blocks and the extended piston arm.
+- `specials/` covers models with no block geometry: chests (normal, trapped, ender and copper), shulker boxes, bells, skulls and heads, decorated pots, banner tops, conduit, copper golem statues, the shield, fluids, redstone dust, note blocks and the extended piston arm.
 
 Buttons and levers are not hand-written. The directional generator covers every button type with `<block>_<direction>` names.
 

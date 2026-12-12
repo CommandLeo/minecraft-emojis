@@ -49,16 +49,18 @@ describe("generated item emojis", () => {
 
   test("items prefer their sprite over a block primary", () => {
     const emojis = buildItemEmojis(
-      ["test_cube", "test_item", "test_special"],
+      ["test_cube", "test_item", "test_special", "test_model"],
       result.sprites,
       new Map([
         ["test_cube", "test_cube"],
         ["test_special", "test_special_block"],
       ]),
+      new Set(["test_model"]),
     );
     expect(emojis.get("test_cube")).toBe("test_cube");
     expect(emojis.get("test_item")).toBe("test_item");
     expect(emojis.get("test_special")).toBe("test_special_block");
+    expect(emojis.get("test_model")).toBe("test_model");
   });
 });
 

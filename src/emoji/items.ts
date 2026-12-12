@@ -59,15 +59,16 @@ export function generateItemEmojis(
   return { items, sprites, defs };
 }
 
-/** Item id -> emoji name. Sprites win over a block primary for the same id. */
+/** Item id -> emoji name. Sprites win over a block primary, which wins over a same-named model. */
 export function buildItemEmojis(
   items: readonly string[],
   sprites: ReadonlyMap<string, string>,
   blockPrimary: ReadonlyMap<string, string>,
+  modelNames: ReadonlySet<string> = new Set(),
 ): Map<string, string> {
   const result = new Map<string, string>();
   for (const item of items) {
-    const name = sprites.get(item) ?? blockPrimary.get(item);
+    const name = sprites.get(item) ?? blockPrimary.get(item) ?? (modelNames.has(item) ? item : undefined);
     if (name) result.set(item, name);
   }
   return result;

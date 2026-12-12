@@ -62,6 +62,8 @@ describe("inventory icons", () => {
     expect(specialDisplay(display).translation).toEqual([0, 2, 0]);
     const upright = { ...display, rotation: [30, 45, 0] as [number, number, number] };
     expect(specialDisplay(upright)).toBe(upright);
+    const tilted = { ...display, rotation: [15, -25, -5] as [number, number, number] };
+    expect(specialDisplay(tilted)).toBe(tilted);
   });
 
   test("poses blocks with the inherited GUI display", () => {

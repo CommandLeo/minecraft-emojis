@@ -268,7 +268,7 @@ testIf("items map to inventory sprites or their block emoji", async () => {
   expect(registry.itemEmoji("oak_log")).toBe(registry.primaryEmoji("oak_log"));
   expect(registry.itemEmoji("rail")).toBe("rail_straight_top");
   expect(registry.itemEmoji("detector_rail")).toBe("detector_rail_straight_off_top");
-  expect(registry.itemEmoji("shield")).toBeUndefined();
+  expect(registry.itemEmoji("shield")).toBe("shield");
   expect(registry.primaryEmoji("barrier")).toBe("barrier_item");
   expect(registry.get("barrier_item")?.kind).toBe("sprite");
 
@@ -310,7 +310,9 @@ testIf("inventory icons cover every item", async () => {
   expect(kinds.get("chest")).toBe("special");
   expect(kinds.get("red_bed")).toBe("model");
   expect(result.skipped.some(skip => skip.item === "air")).toBe(true);
-  expect(result.skipped.some(skip => skip.item === "shield")).toBe(true);
+  expect(result.skipped.some(skip => skip.item === "shield")).toBe(false);
+  const shield = result.icons.find(candidate => candidate.item === "shield");
+  expect(shield?.kind === "special" && shield.emoji).toBe("shield");
 
   // Redstone Tweaks' outlined wool/concrete item models must stay disabled.
   for (const item of ["white_wool", "white_concrete", "white_wool_stairs", "black_concrete_slab"]) {

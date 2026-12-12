@@ -1,6 +1,6 @@
 {
   "name": "minecraft-emojis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Generate 2D Minecraft emojis and inventory icons from resource-pack models and textures",
   "keywords": [
     "minecraft",

@@ -11,6 +11,7 @@ import { fluidDefs } from "./specials/fluid.ts";
 import { noteBlockDefs } from "./specials/note-block.ts";
 import { pistonSpecialDefs } from "./specials/piston.ts";
 import { potDefs } from "./specials/pot.ts";
+import { shieldDefs } from "./specials/shield.ts";
 import { shulkerDefs } from "./specials/shulker.ts";
 import { skullDefs } from "./specials/skulls.ts";
 import { trialSpawnerDefs } from "./specials/trial-spawner.ts";
@@ -34,6 +35,7 @@ export function overrideEmojiDefs(resolver: PackResolver): EmojiDef[] {
     ...redstoneDefs(blocks),
     ...shulkerDefs(),
     ...chestDefs(),
+    ...shieldDefs(),
     ...bellDefs(),
     ...fluidDefs(),
     ...dustDefs(),

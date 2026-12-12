@@ -94,11 +94,12 @@ export function partTransform(chain: RawTransformation[], display: DisplayTransf
 
 /**
  * Hand-built special models are already in block-space y-up coordinates. A base
- * pose's Z roll is the entity renderer's y-down correction (the copper golem
- * statue), so drop it instead of rolling the model onto its head.
+ * pose's 180° Z roll is the entity renderer's y-down correction (the copper
+ * golem statue), so drop it instead of rolling the model onto its head. Small
+ * GUI tilts (the shield's -5°) are real and stay.
  */
 export function specialDisplay(display: DisplayTransform): DisplayTransform {
-  if (display.rotation[2] === 0) return display;
+  if (Math.abs(display.rotation[2]) % 360 !== 180) return display;
   return { ...display, rotation: [display.rotation[0], display.rotation[1], 0] };
 }
 
