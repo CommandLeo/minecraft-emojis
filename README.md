@@ -7,7 +7,7 @@
 
 Renders Minecraft blocks and items as PNG sprites.
 
-<img src="./assets/demo.gif" width="80%" alt="CLI demo">
+<img src="assets/demo.gif" width="720" alt="CLI demo">
 
 ## Overview
 
