@@ -101,17 +101,17 @@ describe("directional states", () => {
       "facing=south,half=lower,hinge=left,open=false": { model: "back" },
     });
     expect(Object.keys(states)).toEqual([
-      "left_bottom",
-      "right_bottom",
-      "front_bottom",
-      "left_top",
-      "right_top",
-      "front_top",
+      "bottom_left",
+      "bottom_right",
+      "bottom_front",
+      "top_left",
+      "top_right",
+      "top_front",
     ]);
-    expect(states.front_bottom).toMatchObject({ facing: "north", open: "false", half: "lower" });
-    expect(states.front_top).toMatchObject({ facing: "north", open: "false", half: "upper" });
-    expect(states.left_bottom).toMatchObject({ open: "true", hinge: "left", half: "lower" });
-    expect(states.right_top).toMatchObject({ open: "true", hinge: "right", half: "upper" });
+    expect(states.bottom_front).toMatchObject({ facing: "north", open: "false", half: "lower" });
+    expect(states.top_front).toMatchObject({ facing: "north", open: "false", half: "upper" });
+    expect(states.bottom_left).toMatchObject({ open: "true", hinge: "left", half: "lower" });
+    expect(states.top_right).toMatchObject({ open: "true", hinge: "right", half: "upper" });
   });
 
   test("stairs are explicit about bottom and top", () => {
@@ -126,16 +126,16 @@ describe("directional states", () => {
       "facing=west,half=top,shape=straight": { model: "west-top" },
     });
     expect(Object.keys(states)).toEqual([
-      "left_bottom",
-      "left_top",
-      "right_bottom",
-      "right_top",
-      "front_bottom",
-      "front_top",
+      "bottom_left",
+      "top_left",
+      "bottom_right",
+      "top_right",
+      "bottom_front",
+      "top_front",
     ]);
-    expect(states.left_bottom).toMatchObject({ facing: "west", half: "bottom" });
-    expect(states.left_top).toMatchObject({ facing: "west", half: "top" });
-    expect(states.front_bottom).toMatchObject({ facing: "south", half: "bottom" });
+    expect(states.bottom_left).toMatchObject({ facing: "west", half: "bottom" });
+    expect(states.top_left).toMatchObject({ facing: "west", half: "top" });
+    expect(states.bottom_front).toMatchObject({ facing: "south", half: "bottom" });
   });
 
   test("glazed terracotta keeps only the default rotation", () => {
@@ -196,11 +196,11 @@ describe("directional states", () => {
       "facing=east,half=bottom,open=true,powered=false": { model: "left" },
       "facing=west,half=bottom,open=true,powered=false": { model: "right" },
     });
-    expect(Object.keys(states)).toEqual(["top", "right_bottom", "bottom", "left_bottom", "front_bottom"]);
+    expect(Object.keys(states)).toEqual(["top", "bottom_right", "bottom", "bottom_left", "bottom_front"]);
     expect(states.top).toMatchObject({ half: "top", open: "false" });
-    expect(states.front_bottom).toMatchObject({ half: "bottom", open: "true", facing: "north" });
-    expect(states.left_bottom).toMatchObject({ open: "true", facing: "east" });
-    expect(states.right_bottom).toMatchObject({ open: "true", facing: "west" });
+    expect(states.bottom_front).toMatchObject({ half: "bottom", open: "true", facing: "north" });
+    expect(states.bottom_left).toMatchObject({ open: "true", facing: "east" });
+    expect(states.bottom_right).toMatchObject({ open: "true", facing: "west" });
   });
 
   test("slabs are explicit about bottom and top", () => {

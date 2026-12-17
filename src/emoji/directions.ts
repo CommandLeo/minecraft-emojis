@@ -83,10 +83,10 @@ export function directionCandidates(
   if (block.endsWith("_trapdoor")) {
     const trapdoors: Array<[suffix: string, half: string, open: string, facing: string]> = [
       ["top", "top", "false", "north"],
-      ["right_bottom", "bottom", "true", "west"],
+      ["bottom_right", "bottom", "true", "west"],
       ["bottom", "bottom", "false", "north"],
-      ["left_bottom", "bottom", "true", "east"],
-      ["front_bottom", "bottom", "true", "north"],
+      ["bottom_left", "bottom", "true", "east"],
+      ["bottom_front", "bottom", "true", "north"],
     ];
     for (const [suffix, half, open, facing] of trapdoors) {
       if (
@@ -103,12 +103,12 @@ export function directionCandidates(
   // A closed door's face is on the opposite side of its facing property.
   if (block.endsWith("_door")) {
     const doors: Array<[suffix: string, half: string, open: string, hinge: string]> = [
-      ["left_bottom", "lower", "true", "left"],
-      ["right_bottom", "lower", "true", "right"],
-      ["front_bottom", "lower", "false", "left"],
-      ["left_top", "upper", "true", "left"],
-      ["right_top", "upper", "true", "right"],
-      ["front_top", "upper", "false", "left"],
+      ["bottom_left", "lower", "true", "left"],
+      ["bottom_right", "lower", "true", "right"],
+      ["bottom_front", "lower", "false", "left"],
+      ["top_left", "upper", "true", "left"],
+      ["top_right", "upper", "true", "right"],
+      ["top_front", "upper", "false", "left"],
     ];
     for (const [suffix, half, open, hinge] of doors) {
       if (
@@ -163,10 +163,10 @@ export function directionCandidates(
     if (!allows(properties, "facing", facing)) continue;
     if (stairs) {
       if (allows(properties, "half", "bottom")) {
-        candidates.push({ suffix: `${suffix}_bottom`, state: { ...base, facing, half: "bottom" } });
+        candidates.push({ suffix: `bottom_${suffix}`, state: { ...base, facing, half: "bottom" } });
       }
       if (allows(properties, "half", "top")) {
-        candidates.push({ suffix: `${suffix}_top`, state: { ...base, facing, half: "top" } });
+        candidates.push({ suffix: `top_${suffix}`, state: { ...base, facing, half: "top" } });
       }
     } else {
       candidates.push({ suffix, state: { ...base, facing } });

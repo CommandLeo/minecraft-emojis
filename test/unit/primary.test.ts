@@ -28,10 +28,10 @@ describe("primary emoji selection", () => {
     expect(pick("red_bed", ["red_bed_foot", "red_bed_head"])).toBe("red_bed_head");
     expect(pick("oak_fence", ["oak_fence_left", "oak_fence_double"])).toBe("oak_fence_double");
     expect(pick("glass_pane", ["glass_pane", "glass_pane_double"])).toBe("glass_pane_double");
-    expect(pick("oak_stairs", ["oak_stairs_front_bottom", "oak_stairs_left_bottom"])).toBe("oak_stairs_left_bottom");
-    expect(pick("oak_door", ["oak_door_front_bottom", "oak_door_front_top"])).toBe("oak_door_front_top");
+    expect(pick("oak_stairs", ["oak_stairs_bottom_front", "oak_stairs_bottom_left"])).toBe("oak_stairs_bottom_left");
+    expect(pick("oak_door", ["oak_door_bottom_front", "oak_door_top_front"])).toBe("oak_door_top_front");
     expect(pick("oak_slab", ["oak_slab_bottom", "oak_slab_top"])).toBe("oak_slab_bottom");
-    expect(pick("oak_trapdoor", ["oak_trapdoor_top", "oak_trapdoor_front_bottom"])).toBe("oak_trapdoor_front_bottom");
+    expect(pick("oak_trapdoor", ["oak_trapdoor_top", "oak_trapdoor_bottom_front"])).toBe("oak_trapdoor_bottom_front");
     expect(pick("copper_bulb", ["copper_bulb_on", "copper_bulb_off"])).toBe("copper_bulb_off");
     expect(pick("powered_rail", ["powered_rail_straight_off", "powered_rail_straight_off_top"])).toBe(
       "powered_rail_straight_off_top",

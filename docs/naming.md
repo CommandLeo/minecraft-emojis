@@ -6,11 +6,11 @@ This page covers the emoji set. Inventory icons use the item id and live in `out
 
 Any block with a `facing` or `face` property gets `<block>_<direction>` variants:
 
-- Horizontal facing (shelves, stairs, furnaces, wall signs and others): `front`, `right`, `left`. Stairs make the half explicit: `front_bottom`, `right_bottom`, `left_bottom` and the matching `_top` variants. Slabs use `bottom` and `top`. Glazed terracotta uses one plain `<color>_glazed_terracotta` emoji in its default rotation.
+- Horizontal facing (shelves, stairs, furnaces, wall signs and others): `front`, `right`, `left`. Stairs make the half explicit: `bottom_front`, `bottom_right`, `bottom_left` and the matching `top_*` variants. Slabs use `bottom` and `top`. Glazed terracotta uses one plain `<color>_glazed_terracotta` emoji in its default rotation.
 - Blocks that can face vertically (pistons, observers, barrels, droppers and others): `up`, `right`, `down`, `left`, `front`. Barrels use `front`, `side`, `up` and `down`.
 - Face-mounted blocks (buttons, levers, grindstones): `top`, `right`, `bottom`, `left`, `front`. Levers add powered `<block>_<direction>_on` variants.
-- Doors: `front_bottom`, `right_bottom`, `left_bottom` and `front_top`, `right_top`, `left_top`.
-- Trapdoors: `top`, `bottom`, `right_bottom`, `left_bottom`, `front_bottom`.
+- Doors: `bottom_front`, `bottom_right`, `bottom_left` and `top_front`, `top_right`, `top_left`.
+- Trapdoors: `top`, `bottom`, `bottom_right`, `bottom_left`, `bottom_front`.
 
 Blocks with identical left and right side textures get a single `side` instead of separate `left` and `right` emojis: beehive, bee nest, barrel, furnace, blast furnace, smoker, carved pumpkin, jack o'lantern and campfires.
 
@@ -38,7 +38,7 @@ Each block id with an emoji has one primary emoji. The registry exposes the mapp
 const registry = buildEmojiRegistry(resolver);
 registry.primaryEmojis; // ReadonlyMap<blockId, emojiName>
 registry.primaryDefs(); // one EmojiDef per primary emoji
-registry.primaryEmoji("oak_stairs"); // "oak_stairs_left_bottom"
+registry.primaryEmoji("oak_stairs"); // "oak_stairs_bottom_left"
 
 registry.itemEmojis; // ReadonlyMap<itemId, emojiName>
 registry.itemDefs(); // one EmojiDef per distinct item sprite emoji
@@ -48,12 +48,12 @@ registry.select({ primary: true, items: true });
 
 registry.itemEmoji("cauldron"); // "cauldron_item"
 registry.itemEmoji("acacia_sapling"); // "acacia_sapling_item"
-registry.itemEmoji("oak_stairs"); // "oak_stairs_left_bottom"
+registry.itemEmoji("oak_stairs"); // "oak_stairs_bottom_left"
 ```
 
 Item sprites are named after the item, with `_item` when the item also names a block (`apple`, `acacia_sapling_item`, `barrier_item`).
 
-The policy: beds use `_head`; walls, fences, panes and bars use `_double`; doors use `_front_top`; stairs use `_left_bottom` (the L-shaped profile); slabs use `_bottom`; trapdoors use the open `_front_bottom`; amethyst clusters, buds and ice crystals use `_up`; wall heads and wall skulls use `_left` and wall banners use `_right` (both the left-edge mount facing right); copper bulbs use `_off`; chains use `_horizontal`; rails use `_straight_top`, or `_straight_off_top` for powered, detector and activator rails; cauldron and composter use `_empty`; the remaining growing plants use `_mature`; bee nests and beehives use `_full`; cocoa uses `_2_front`; candles use `_4`; double plants use `_top`; rods use `_up`; wall torches use their `_left` view; mature crops use the plain block name; side-only blocks use `_left`; hoppers use `hopper_down`; redstone wire uses `redstone_dust_off`; repeaters and comparators use the right-facing delay-1 or compare-off variants; piston heads use `piston_head_right`. Otherwise the plain block name wins, then `_front`, then `_left`, then the first candidate. Attached pumpkin and melon stems use `_right`.
+The policy: beds use `_head`; walls, fences, panes and bars use `_double`; doors use `_top_front`; stairs use `_bottom_left` (the L-shaped profile); slabs use `_bottom`; trapdoors use the open `_bottom_front`; amethyst clusters, buds and ice crystals use `_up`; wall heads and wall skulls use `_left` and wall banners use `_right` (both the left-edge mount facing right); copper bulbs use `_off`; chains use `_horizontal`; rails use `_straight_top`, or `_straight_off_top` for powered, detector and activator rails; cauldron and composter use `_empty`; the remaining growing plants use `_mature`; bee nests and beehives use `_full`; cocoa uses `_2_front`; candles use `_4`; double plants use `_top`; rods use `_up`; wall torches use their `_left` view; mature crops use the plain block name; side-only blocks use `_left`; hoppers use `hopper_down`; redstone wire uses `redstone_dust_off`; repeaters and comparators use the right-facing delay-1 or compare-off variants; piston heads use `piston_head_right`. Otherwise the plain block name wins, then `_front`, then `_left`, then the first candidate. Attached pumpkin and melon stems use `_right`.
 
 ## Rendering rules
 

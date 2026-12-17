@@ -17,10 +17,10 @@ const PRIMARY_RULES: readonly PrimaryRule[] = [
   { matches: block => block.endsWith("_bed"), suffixes: ["_head"] },
   { matches: isConnectionBlock, suffixes: ["_double"] },
   // Closed top trapdoors are edge-on; the open vertical panel reads better.
-  { matches: block => block.endsWith("_trapdoor"), suffixes: ["_front_bottom"] },
-  { matches: block => block.endsWith("_door"), suffixes: ["_front_top"] },
+  { matches: block => block.endsWith("_trapdoor"), suffixes: ["_bottom_front"] },
+  { matches: block => block.endsWith("_door"), suffixes: ["_top_front"] },
   // Stairs read best from the side, where the step profile looks like an L.
-  { matches: block => block.endsWith("_stairs"), suffixes: ["_left_bottom", "_right_bottom", "_front_bottom"] },
+  { matches: block => block.endsWith("_stairs"), suffixes: ["_bottom_left", "_bottom_right", "_bottom_front"] },
   { matches: block => block.endsWith("_slab"), suffixes: ["_bottom"] },
   {
     matches: block => block === "amethyst_cluster" || block === "ice_crystal" || block.endsWith("_amethyst_bud"),
