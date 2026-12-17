@@ -64,6 +64,32 @@ describe("directional states", () => {
     expect(states.front).toMatchObject({ face: "wall", facing: "south" });
   });
 
+  test("levers add powered on variants for every mount", () => {
+    const variants: Record<string, { model: string }> = {};
+    for (const face of ["ceiling", "floor", "wall"]) {
+      for (const facing of ["east", "north", "south", "west"]) {
+        for (const powered of ["false", "true"]) {
+          variants[`face=${face},facing=${facing},powered=${powered}`] = { model: `${face}-${facing}-${powered}` };
+        }
+      }
+    }
+    const states = statesFor("lever", variants);
+    expect(Object.keys(states)).toEqual([
+      "top",
+      "top_on",
+      "right",
+      "right_on",
+      "bottom",
+      "bottom_on",
+      "left",
+      "left_on",
+      "front",
+      "front_on",
+    ]);
+    expect(states.front_on).toMatchObject({ face: "wall", facing: "south", powered: "true" });
+    expect(states.right_on).toMatchObject({ face: "wall", facing: "west", powered: "true" });
+  });
+
   test("doors have both halves", () => {
     const states = statesFor("oak_door", {
       "facing=north,half=lower,hinge=left,open=false": { model: "front" },

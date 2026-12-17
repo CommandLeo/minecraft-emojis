@@ -43,7 +43,7 @@ Directional and stateful extra emojis live in `src/emoji/variants/` and `src/emo
 - `variants/redstone.ts` covers lamps, observers, pistons, droppers, diodes, rails, hoppers, torches, copper bulbs and crafters.
 - `specials/` covers models with no block geometry: chests (normal, trapped, ender and copper), shulker boxes, bells, skulls and heads, decorated pots, banner tops, conduit, copper golem statues, the shield, fluids, redstone dust, note blocks and the extended piston arm.
 
-Buttons and levers are not hand-written. The directional generator covers every button type with `<block>_<direction>` names.
+Buttons and levers are not hand-written. The directional generator covers every button type with `<block>_<direction>` names, and adds powered `_on` variants for levers.
 
 An explicit definition wins when it has the same name as a generated one. Definitions are data. Add a variant by pushing a `BlockDef` with a block, an optional state and a view. Use `covers` on a synthetic model that renders a block under a different name (`water_source` covers `water` and `bubble_column`).
 

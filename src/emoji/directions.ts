@@ -60,6 +60,9 @@ export function directionCandidates(
     for (const [suffix, face, facing] of mount) {
       if (allows(properties, "face", face) && allows(properties, "facing", facing)) {
         candidates.push({ suffix, state: { ...base, face, facing } });
+        if (block === "lever" && allows(properties, "powered", "true")) {
+          candidates.push({ suffix: `${suffix}_on`, state: { ...base, face, facing, powered: "true" } });
+        }
       }
     }
     return candidates;
