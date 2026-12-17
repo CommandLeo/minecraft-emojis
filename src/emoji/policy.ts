@@ -34,8 +34,8 @@ const NO_FRONT_BLOCKS = new Set(["end_rod", "lightning_rod"]);
 /** Double plants split into a bottom and a top emoji. */
 export const DOUBLE_PLANT_BLOCKS = new Set(["large_fern", "lilac", "peony", "rose_bush", "sunflower", "tall_grass"]);
 
-/** Hand-authored views instead of generated left/right/front directions. */
-export const NO_DIRECTION_SUFFIXES = ["_bed", "_wall_fan", "_anvil"];
+/** Blocks that skip generated direction views, using explicit views or one default rotation. */
+export const NO_DIRECTION_SUFFIXES = ["_bed", "_wall_fan", "_anvil", "_glazed_terracotta"];
 export const NO_DIRECTION_BLOCKS = new Set(["anvil", "cocoa"]);
 
 /** Flat ground cover: the top view is the only readable one. */

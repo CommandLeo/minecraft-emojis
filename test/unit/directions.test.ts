@@ -138,6 +138,10 @@ describe("directional states", () => {
     expect(states.front_bottom).toMatchObject({ facing: "south", half: "bottom" });
   });
 
+  test("glazed terracotta keeps only the default rotation", () => {
+    expect(Object.keys(statesFor("white_glazed_terracotta", { ...horizontal }))).toEqual([]);
+  });
+
   test("front-only blocks skip side views", () => {
     const gate = statesFor("oak_fence_gate", {
       "facing=east,in_wall=false,open=false": { model: "east" },

@@ -223,6 +223,7 @@ testIf("the primary emoji map holds one emoji per block", async () => {
     ["end_rod", "end_rod_up"],
     ["lightning_rod", "lightning_rod_up"],
     ["beehive", "beehive_full"],
+    ["white_glazed_terracotta", "white_glazed_terracotta"],
     ["amethyst_cluster", "amethyst_cluster_up"],
     ["ice_crystal", "ice_crystal_up"],
     ["iron_chain", "iron_chain_horizontal"],
@@ -470,7 +471,7 @@ testIf("directional variants cover the requested screen directions", async () =>
     "bee_nest_side",
     "hopper_front",
     "repeater_front",
-    "white_glazed_terracotta_front",
+    "white_glazed_terracotta",
     "rail_straight",
     "rail_up_right",
     "rail_up_left",
@@ -509,6 +510,9 @@ testIf("directional variants cover the requested screen directions", async () =>
     "oak_fence_gate_right",
     "oak_wall_hanging_sign_left",
     "oak_wall_hanging_sign_right",
+    "white_glazed_terracotta_front",
+    "white_glazed_terracotta_left",
+    "white_glazed_terracotta_right",
   ]) {
     expect(registry.get(name), name).toBeUndefined();
   }
