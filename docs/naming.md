@@ -7,7 +7,7 @@ This page covers the emoji set. Inventory icons use the item id and live in `out
 Any block with a `facing` or `face` property gets `<block>_<direction>` variants:
 
 - Horizontal facing (shelves, stairs, furnaces, wall signs and others): `front`, `right`, `left`. Stairs make the half explicit: `front_bottom`, `right_bottom`, `left_bottom` and the matching `_top` variants. Slabs use `bottom` and `top`. Glazed terracotta uses one plain `<color>_glazed_terracotta` emoji in its default rotation.
-- Blocks that can face vertically (pistons, observers, barrels, droppers and others): `up`, `right`, `down`, `left`, `front`. Barrels use `front`, `side`, `top` and `bottom`.
+- Blocks that can face vertically (pistons, observers, barrels, droppers and others): `up`, `right`, `down`, `left`, `front`. Barrels use `front`, `side`, `up` and `down`.
 - Face-mounted blocks (buttons, levers, grindstones): `top`, `right`, `bottom`, `left`, `front`. Levers add powered `<block>_<direction>_on` variants.
 - Doors: `front_bottom`, `right_bottom`, `left_bottom` and `front_top`, `right_top`, `left_top`.
 - Trapdoors: `top`, `bottom`, `right_bottom`, `left_bottom`, `front_bottom`.

@@ -18,8 +18,8 @@ export function familyDefs(blocks: readonly string[]): EmojiDef[] {
   // The side texture is symmetric, so one side view covers both directions.
   defs.push(facing("barrel_front", "barrel", "south", { open: "false" }));
   defs.push(facing("barrel_side", "barrel", "east", { open: "false" }));
-  defs.push(facing("barrel_top", "barrel", "up", { open: "false" }));
-  defs.push(facing("barrel_bottom", "barrel", "down", { open: "false" }));
+  defs.push(facing("barrel_up", "barrel", "up", { open: "false" }));
+  defs.push(facing("barrel_down", "barrel", "down", { open: "false" }));
 
   // --- cocoa ----------------------------------------------------------------
   // Every growth stage in each side view; ripe pods are the primary.
