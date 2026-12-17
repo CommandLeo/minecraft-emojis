@@ -45,6 +45,7 @@ describe("primary emoji selection", () => {
     expect(pick("end_rod", ["end_rod_left", "end_rod_up"])).toBe("end_rod_up");
     expect(pick("beehive", ["beehive", "beehive_full"])).toBe("beehive_full");
     expect(pick("amethyst_cluster", ["amethyst_cluster_left", "amethyst_cluster_up"])).toBe("amethyst_cluster_up");
+    expect(pick("ice_crystal", ["ice_crystal_down", "ice_crystal_up"])).toBe("ice_crystal_up");
     expect(pick("iron_chain", ["iron_chain", "iron_chain_horizontal"])).toBe("iron_chain_horizontal");
     expect(pick("hopper", ["hopper_front", "hopper_down"])).toBe("hopper_down");
     expect(pick("attached_pumpkin_stem", ["attached_pumpkin_stem_front", "attached_pumpkin_stem_right"])).toBe(
@@ -89,7 +90,16 @@ describe("primary emoji selection", () => {
         "skeleton_wall_skull_left",
         "skeleton_wall_skull_right",
       ]),
-    ).toBe("skeleton_wall_skull_front");
+    ).toBe("skeleton_wall_skull_left");
+  });
+
+  test("wall heads and banners use the left-side mount facing right", () => {
+    expect(
+      pick("creeper_wall_head", ["creeper_wall_head_front", "creeper_wall_head_left", "creeper_wall_head_right"]),
+    ).toBe("creeper_wall_head_left");
+    expect(
+      pick("white_wall_banner", ["white_wall_banner_front", "white_wall_banner_left", "white_wall_banner_right"]),
+    ).toBe("white_wall_banner_right");
   });
 
   test("covers maps a block to a differently named emoji", () => {
