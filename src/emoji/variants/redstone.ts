@@ -115,8 +115,8 @@ export function redstoneDefs(blocks: readonly string[]): EmojiDef[] {
   // `shape` picks the blockstate variant; `raised` the matching model suffix.
   const railShapes = [
     ["straight", "north_south", ""],
-    ["up_right", "ascending_north", "_raised_ne"],
-    ["up_left", "ascending_south", "_raised_sw"],
+    ["ascending_right", "ascending_north", "_raised_ne"],
+    ["ascending_left", "ascending_south", "_raised_sw"],
   ] as const;
 
   for (const [name, shape] of railShapes) defs.push(railDef(`rail_${name}`, "rail", shape));

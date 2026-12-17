@@ -288,14 +288,14 @@ testIf("items map to inventory sprites or their block emoji", async () => {
 
   // Rail item icons reuse the top view; ascending rails have no top duplicate.
   expect(registry.get("rail")).toBeUndefined();
-  expect(registry.get("rail_up_left_top")).toBeUndefined();
-  expect(registry.get("rail_up_right_top")).toBeUndefined();
-  expect(registry.get("powered_rail_up_left_off_top")).toBeUndefined();
+  expect(registry.get("rail_ascending_left_top")).toBeUndefined();
+  expect(registry.get("rail_ascending_right_top")).toBeUndefined();
+  expect(registry.get("powered_rail_ascending_left_off_top")).toBeUndefined();
   expect(registry.get("rail_straight_top")).toBeDefined();
   expect(registry.get("powered_rail_straight_on")).toBeDefined();
-  expect(registry.get("powered_rail_up_left_on")).toBeDefined();
-  expect(registry.get("activator_rail_up_left_on")).toBeDefined();
-  expect(registry.get("activator_rail_up_right_on")).toBeDefined();
+  expect(registry.get("powered_rail_ascending_left_on")).toBeDefined();
+  expect(registry.get("activator_rail_ascending_left_on")).toBeDefined();
+  expect(registry.get("activator_rail_ascending_right_on")).toBeDefined();
 
   for (const name of registry.itemEmojis.values()) expect(registry.get(name), name).toBeDefined();
 });
@@ -473,12 +473,12 @@ testIf("directional variants cover the requested screen directions", async () =>
     "repeater_front",
     "white_glazed_terracotta",
     "rail_straight",
-    "rail_up_right",
-    "rail_up_left",
+    "rail_ascending_right",
+    "rail_ascending_left",
     "detector_rail_straight_off",
     "detector_rail_straight_on",
-    "detector_rail_up_right_off",
-    "detector_rail_up_left_on",
+    "detector_rail_ascending_right_off",
+    "detector_rail_ascending_left_on",
     "bell_ceiling",
     "bell_left",
     "bell_right",
