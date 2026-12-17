@@ -9,6 +9,7 @@ import { buildItemEmojis, generateItemEmojis } from "./items.ts";
 import { overrideEmojiDefs } from "./overrides.ts";
 import { buildPrimaryEmojis } from "./primary.ts";
 import type { BlockDef, EmojiDef, SkippedBlock } from "./types.ts";
+import { logTopDefs } from "./variants/families.ts";
 
 export interface SelectOptions {
   /** Use only the primary emoji per block. */
@@ -119,12 +120,14 @@ export function buildEmojiRegistry(resolver: PackResolver): EmojiRegistry {
     }
   }
 
-  const extra = [...keptBases.filter(def => !directionalBlocks.has(def.block)), ...variants].filter(
-    def => !overrideNames.has(def.name),
-  );
+  const blocks = baseBlockNames(resolver);
+  const extra = [
+    ...keptBases.filter(def => !directionalBlocks.has(def.block)),
+    ...variants,
+    ...logTopDefs(blocks),
+  ].filter(def => !overrideNames.has(def.name));
 
   const blockEmojis: EmojiDef[] = [...overrides, ...extra];
-  const blocks = baseBlockNames(resolver);
   const items = generateItemEmojis(resolver, new Set(blockEmojis.map(def => def.name)), new Set(blocks));
 
   // A block reported as ungeneratable is not skipped if an explicit emoji covers it.

@@ -116,6 +116,13 @@ testIf("the registry is one emoji set", async () => {
     "exposed_lightning_rod_up",
     "big_dripleaf_front",
     "big_dripleaf_stem_front",
+    "oak_log",
+    "oak_log_top",
+    "stripped_oak_log_top",
+    "crimson_stem_top",
+    "stripped_crimson_stem_top",
+    "bamboo_block_top",
+    "stripped_bamboo_block_top",
     "leaf_litter",
     "amethyst_cluster_up",
     "iron_chain_horizontal",
@@ -223,6 +230,7 @@ testIf("the primary emoji map holds one emoji per block", async () => {
     ["end_rod", "end_rod_up"],
     ["lightning_rod", "lightning_rod_up"],
     ["beehive", "beehive_full"],
+    ["oak_log", "oak_log"],
     ["white_glazed_terracotta", "white_glazed_terracotta"],
     ["amethyst_cluster", "amethyst_cluster_up"],
     ["ice_crystal", "ice_crystal_up"],
@@ -491,6 +499,8 @@ testIf("directional variants cover the requested screen directions", async () =>
     "attached_melon_stem_front",
   ];
   for (const name of expected) expect(registry.get(name), name).toBeDefined();
+
+  expect(registry.get("oak_wood_top")).toBeUndefined();
 
   // Directional blocks are represented by named directions, not a plain base.
   for (const name of [

@@ -199,6 +199,25 @@ export function familyDefs(blocks: readonly string[]): EmojiDef[] {
 }
 
 /**
+ * Logs, stripped logs, stems and bamboo blocks. The generated base renders the
+ * bark side; the top view shows the inner end grain. Kept outside the explicit
+ * overrides so the shared-model dedup does not drop the bark base emoji.
+ */
+export function logTopDefs(blocks: readonly string[]): EmojiDef[] {
+  const columns = new Set([
+    "crimson_stem",
+    "stripped_crimson_stem",
+    "warped_stem",
+    "stripped_warped_stem",
+    "bamboo_block",
+    "stripped_bamboo_block",
+  ]);
+  return blocks
+    .filter(block => block.endsWith("_log") || columns.has(block))
+    .map(block => ({ name: `${block}_top`, kind: "block", block, state: { axis: "y" }, view: "top" }));
+}
+
+/**
  * Campfires. The canonical state forces the flame (see `generatedState`), so
  * both the lit views and the unlit logs are explicit definitions; authoring
  * all four keeps the family together in the emoji order.
