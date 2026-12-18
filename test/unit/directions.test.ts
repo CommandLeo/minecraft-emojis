@@ -227,7 +227,7 @@ describe("directional states", () => {
 });
 
 describe("direction variants", () => {
-  test("a variant whose model is missing fails instead of disappearing", () => {
+  test("a variant whose model is missing is skipped", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "minecraft-emojis-directions-"));
     try {
       const write = (relative: string, data: string) => {
@@ -251,7 +251,7 @@ describe("direction variants", () => {
       const pack: PackInfo = { name: "broken", path: root, source: "test", base: true, disable: [] };
       const resolver = new PackResolver(new PackStack([pack]));
       const bases = [{ name: "test_block", kind: "block" as const, block: "test_block" }];
-      expect(() => directionVariants(bases, resolver, [])).toThrow(/model not found/);
+      expect(directionVariants(bases, resolver, [])).toEqual([]);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

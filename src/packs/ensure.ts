@@ -1,8 +1,16 @@
-import fs from "node:fs";
-
 import { Cache, temporaryCache, userCacheDir } from "#core/cache";
 import { DEFAULT_MC_VERSION, DEFAULT_PACKS, type PackSpec } from "#core/config";
-import { printBlankLine, printSection, printStep, printWarning, setSilent, setStepWidth } from "#core/log";
+import {
+  configureLog,
+  configureLogFromOptions,
+  getLogMode,
+  printBlankLine,
+  printSection,
+  printStep,
+  printWarning,
+  setStepWidth,
+  type LogMode,
+} from "#core/log";
 
 import { ensureModrinthPack } from "./modrinth.ts";
 import { PackStack, dirPackFiles, findPackRoot, readPackMeta, type PackInfo } from "./package.ts";
@@ -22,6 +30,10 @@ export interface PackOverrides {
   dirs?: Array<{ name: string; path: string }>;
   /** Re-resolve Modrinth versions against the API instead of reusing the cache. */
   refreshPacks?: boolean;
+  /** Log mode; direct library calls default to `"off"`. */
+  log?: LogMode;
+  /** Print logs as JSON lines instead of text. */
+  json?: boolean;
   /** Suppress logging; defaults to true for direct library calls. */
   silent?: boolean;
 }
@@ -60,59 +72,60 @@ function localPack(spec: PackSpec & { source: { kind: "dir"; path: string } }): 
 
 /** Resolves every configured pack, downloading and extracting what is missing. */
 export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSetup> {
-  if (overrides.silent !== false) setSilent(true);
+  const previousLogMode = getLogMode();
   const cache = overrides.cacheDir === null ? temporaryCache() : new Cache(overrides.cacheDir ?? userCacheDir());
-  const skipped = new Set(overrides.skip ?? []);
-
-  let specs = cloneSpecs();
-  if (skipped.has(specs.find(spec => spec.base)?.name ?? "vanilla")) {
-    throw new Error("cannot skip the base pack; it defines the block list");
-  }
-
-  for (const spec of specs) {
-    const version = overrides.versions?.[spec.name];
-    if (version && spec.source.kind === "modrinth") spec.source.version = version;
-  }
-
-  const localSpecs: PackSpec[] = (overrides.dirs ?? []).map(dir => ({
-    name: dir.name,
-    source: { kind: "dir", path: dir.path },
-    disable: [],
-  }));
-  specs = [...localSpecs, ...specs];
-
-  const known = new Set(specs.map(spec => spec.name));
-  for (const name of skipped) {
-    if (!known.has(name)) printWarning(`unknown pack '${name}'`);
-  }
-
-  specs = specs.filter(spec => !skipped.has(spec.name));
-  for (const extra of overrides.disable ?? []) {
-    for (const spec of specs) {
-      if (spec.name === extra.pack) (spec.disable ??= []).push(extra.path);
-    }
-    if (!specs.some(spec => spec.name === extra.pack)) {
-      printWarning(`--disable: no pack named '${extra.pack}'`);
-    }
-  }
-  for (const name of Object.keys(overrides.versions ?? {})) {
-    const spec = specs.find(candidate => candidate.name === name);
-    if (!spec) printWarning(`--pack-version: no pack named '${name}'`);
-    else if (spec.source.kind !== "modrinth") {
-      printWarning(`--pack-version: '${name}' is not a Modrinth pack; ignored`);
-    }
-  }
-
-  const hasVanilla = specs.some(spec => spec.source.kind === "vanilla");
-  const resolved = hasVanilla
-    ? await resolveMcVersionInfo(overrides.mcVersion ?? DEFAULT_MC_VERSION, cache)
-    : { id: overrides.mcVersion ?? DEFAULT_MC_VERSION, fallbacks: [] };
-  const mcVersion = resolved.id;
-
-  printSection("Resource packs");
-  setStepWidth([...specs.map(spec => spec.name), "client.jar"]);
   const packs: PackInfo[] = [];
   try {
+    configureLogFromOptions({ log: overrides.log, silent: overrides.silent, json: overrides.json });
+    const skipped = new Set(overrides.skip ?? []);
+
+    let specs = cloneSpecs();
+    if (skipped.has(specs.find(spec => spec.base)?.name ?? "vanilla")) {
+      throw new Error("cannot skip the base pack; it defines the block list");
+    }
+
+    for (const spec of specs) {
+      const version = overrides.versions?.[spec.name];
+      if (version && spec.source.kind === "modrinth") spec.source.version = version;
+    }
+
+    const localSpecs: PackSpec[] = (overrides.dirs ?? []).map(dir => ({
+      name: dir.name,
+      source: { kind: "dir", path: dir.path },
+      disable: [],
+    }));
+    specs = [...localSpecs, ...specs];
+
+    const known = new Set(specs.map(spec => spec.name));
+    for (const name of skipped) {
+      if (!known.has(name)) printWarning(`unknown pack '${name}'`);
+    }
+
+    specs = specs.filter(spec => !skipped.has(spec.name));
+    for (const extra of overrides.disable ?? []) {
+      for (const spec of specs) {
+        if (spec.name === extra.pack) (spec.disable ??= []).push(extra.path);
+      }
+      if (!specs.some(spec => spec.name === extra.pack)) {
+        printWarning(`--disable: no pack named '${extra.pack}'`);
+      }
+    }
+    for (const name of Object.keys(overrides.versions ?? {})) {
+      const spec = specs.find(candidate => candidate.name === name);
+      if (!spec) printWarning(`--pack-version: no pack named '${name}'`);
+      else if (spec.source.kind !== "modrinth") {
+        printWarning(`--pack-version: '${name}' is not a Modrinth pack; ignored`);
+      }
+    }
+
+    const hasVanilla = specs.some(spec => spec.source.kind === "vanilla");
+    const resolved = hasVanilla
+      ? await resolveMcVersionInfo(overrides.mcVersion ?? DEFAULT_MC_VERSION, cache)
+      : { id: overrides.mcVersion ?? DEFAULT_MC_VERSION, fallbacks: [] };
+    const mcVersion = resolved.id;
+
+    printSection("Resource packs");
+    setStepWidth([...specs.map(spec => spec.name), "client.jar"]);
     for (const spec of specs) {
       let pack: PackInfo;
       if (spec.source.kind === "dir") {
@@ -143,23 +156,28 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
       }
       packs.push(pack);
     }
+
+    printBlankLine();
+
+    const stack = new PackStack(packs);
+    let disposed = false;
+    return {
+      cache,
+      mcVersion,
+      packs,
+      stack,
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        stack.close();
+        cache.dispose();
+        configureLog({ mode: previousLogMode });
+      },
+    };
   } catch (error) {
     for (const pack of packs) pack.files?.close?.();
-    if (cache.temporary) fs.rmSync(cache.dir, { recursive: true, force: true });
+    cache.dispose();
+    configureLog({ mode: previousLogMode });
     throw error;
   }
-
-  printBlankLine();
-
-  const stack = new PackStack(packs);
-  return {
-    cache,
-    mcVersion,
-    packs,
-    stack,
-    dispose() {
-      stack.close();
-      if (cache.temporary) fs.rmSync(cache.dir, { recursive: true, force: true });
-    },
-  };
 }

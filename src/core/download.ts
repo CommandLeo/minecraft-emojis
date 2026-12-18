@@ -6,6 +6,8 @@ import { APP_VERSION } from "./config.ts";
 import { startProgress } from "./log.ts";
 
 const USER_AGENT = `minecraft-emojis/${APP_VERSION}`;
+const FETCH_TIMEOUT_MS = 60_000;
+const DOWNLOAD_TIMEOUT_MS = 5 * 60_000;
 
 export interface FetchOptions {
   /** Name of the file shown next to the inline download progress bar. */
@@ -20,10 +22,22 @@ function sha1(buffer: Buffer): string {
   return crypto.createHash("sha1").update(buffer).digest("hex");
 }
 
+async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+  try {
+    return await fetch(url, {
+      headers: { "user-agent": USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if ((error as { name?: string } | undefined)?.name === "TimeoutError") {
+      throw new Error(`request timed out after ${Math.round(timeoutMs / 1000)}s: ${url}`, { cause: error });
+    }
+    throw error;
+  }
+}
+
 async function fetchBuffer(url: string, options: FetchOptions = {}): Promise<Buffer> {
-  const response = await fetch(url, {
-    headers: { "user-agent": USER_AGENT },
-  });
+  const response = await fetchWithTimeout(url, DOWNLOAD_TIMEOUT_MS);
   if (!response.ok) {
     throw new Error(`failed to download ${url}: ${response.status} ${response.statusText}`);
   }
@@ -34,24 +48,29 @@ async function fetchBuffer(url: string, options: FetchOptions = {}): Promise<Buf
     : undefined;
   let buffer: Buffer;
 
-  if (response.body) {
-    const reader = response.body.getReader();
-    const chunks: Buffer[] = [];
-    let received = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const chunk = Buffer.from(value);
-      chunks.push(chunk);
-      received += chunk.length;
-      progress?.update(received);
+  try {
+    if (response.body) {
+      const reader = response.body.getReader();
+      const chunks: Buffer[] = [];
+      let received = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = Buffer.from(value);
+        chunks.push(chunk);
+        received += chunk.length;
+        progress?.update(received);
+      }
+      buffer = Buffer.concat(chunks);
+    } else {
+      buffer = Buffer.from(await response.arrayBuffer());
+      progress?.update(buffer.length);
     }
-    buffer = Buffer.concat(chunks);
-  } else {
-    buffer = Buffer.from(await response.arrayBuffer());
-    progress?.update(buffer.length);
+    progress?.done();
+  } catch (error) {
+    progress?.close();
+    throw error;
   }
-  progress?.done();
 
   if (options.expectedSha1) {
     const actual = sha1(buffer);
@@ -63,7 +82,7 @@ async function fetchBuffer(url: string, options: FetchOptions = {}): Promise<Buf
 }
 
 export async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+  const response = await fetchWithTimeout(url, FETCH_TIMEOUT_MS);
   if (!response.ok) {
     throw new Error(`failed to fetch ${url}: ${response.status} ${response.statusText}`);
   }

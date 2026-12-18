@@ -44,6 +44,22 @@ export function isDisabled(relative: string, patterns: string[]): boolean {
   return false;
 }
 
+/** True for a plain single file stem (no directory traversal). */
+export function isPackName(name: string): boolean {
+  return name.length > 0 && name !== "." && name !== ".." && !name.includes("/") && !name.includes("\\");
+}
+
+function isWithin(root: string, target: string): boolean {
+  const rel = path.relative(root, target);
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+/** Resolves a pack-relative path and rejects anything outside the pack root. */
+function resolveWithin(root: string, relative: string): string | null {
+  const file = path.resolve(root, relative);
+  return isWithin(root, file) ? file : null;
+}
+
 function parsePackMeta(buffer: Buffer | null): PackMeta | undefined {
   if (!buffer) return undefined;
   try {
@@ -55,19 +71,45 @@ function parsePackMeta(buffer: Buffer | null): PackMeta | undefined {
 
 export function dirPackFiles(root: string): PackFiles {
   const assets = path.join(root, "assets", "minecraft");
+  let realAssets: string | null | undefined;
+  const canonicalAssets = (): string | null => {
+    if (realAssets !== undefined) return realAssets;
+    realAssets = null;
+    try {
+      const realRoot = fs.realpathSync(root);
+      const resolved = fs.realpathSync(assets);
+      if (isWithin(realRoot, resolved)) realAssets = resolved;
+    } catch {
+      // Missing assets directory: reads/listings below return empty values.
+    }
+    return realAssets;
+  };
+  const resolveReal = (relative: string): string | null => {
+    const file = resolveWithin(assets, relative);
+    const rootDir = canonicalAssets();
+    if (!file || !rootDir) return null;
+    try {
+      const real = fs.realpathSync(file);
+      return isWithin(rootDir, real) ? real : null;
+    } catch {
+      return null;
+    }
+  };
   return {
     read(relative) {
       try {
-        const file = path.join(assets, relative);
-        return fs.statSync(file).isFile() ? fs.readFileSync(file) : null;
+        const file = resolveReal(relative);
+        return file && fs.statSync(file).isFile() ? fs.readFileSync(file) : null;
       } catch {
         return null;
       }
     },
     list(relativeDir) {
       try {
+        const dir = resolveReal(relativeDir);
+        if (!dir) return [];
         return fs
-          .readdirSync(path.join(assets, relativeDir), { withFileTypes: true })
+          .readdirSync(dir, { withFileTypes: true })
           .filter(entry => entry.isFile())
           .map(entry => entry.name);
       } catch {

@@ -60,6 +60,8 @@ interface RawModel extends Omit<Model, "textures" | "display" | "gui_light"> {
   gui_light?: string;
 }
 
+export class ModelNotFoundError extends Error {}
+
 /** Resolves a model ref ("block/x", "minecraft:block/x", bare "x") to a models/ path. */
 function modelPath(ref: string): string {
   let path = ref.includes(":") ? ref.slice(ref.indexOf(":") + 1) : ref;
@@ -77,7 +79,7 @@ export function loadModel(stack: PackStack, ref: string, cache: Map<string, Mode
   if (depth > 16) throw new Error(`model parent chain too deep or cyclic: ${path}`);
 
   const raw = stack.json<RawModel>(`models/${path}.json`);
-  if (!raw) throw new Error(`model not found: ${path}`);
+  if (!raw) throw new ModelNotFoundError(`model not found: ${path}`);
 
   let model: Model = {
     textures: raw.textures ?? {},

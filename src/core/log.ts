@@ -7,12 +7,29 @@ let mode: LogMode = "text";
 let stepWidth = 16;
 let redrawProgress: (() => void) | undefined;
 
+export function configureLog(options: { mode?: LogMode; silent?: boolean; json?: boolean } = {}): void {
+  mode = options.mode ?? (options.silent ? "off" : options.json ? "json" : options.silent === false ? "text" : mode);
+}
+
+/** Applies standard library logging options; library calls default to `"off"`. */
+export function configureLogFromOptions(options: { log?: LogMode; silent?: boolean; json?: boolean }): void {
+  configureLog({
+    mode:
+      options.log ??
+      (options.silent === true ? "off" : options.json ? "json" : options.silent === false ? "text" : "off"),
+  });
+}
+
+export function getLogMode(): LogMode {
+  return mode;
+}
+
 export function setLogMode(value: LogMode): void {
-  mode = value;
+  configureLog({ mode: value });
 }
 
 export function setSilent(value: boolean): void {
-  mode = value ? "off" : "text";
+  configureLog({ mode: value ? "off" : "text" });
 }
 
 /** Widens the label column to fit a group of step rows, keeping values aligned. */
@@ -123,6 +140,8 @@ export interface ProgressOptions {
 
 export interface Progress {
   update(current: number, item?: string): void;
+  /** Stops the bar without reporting completion. Safe to call after `done`. */
+  close(): void;
   done(): void;
 }
 
@@ -229,6 +248,7 @@ export function startProgress(options: ProgressOptions): Progress {
   };
 
   return {
+    close,
     update(value, nextItem) {
       if (finished) return;
       current = Math.max(0, Math.min(total, value));

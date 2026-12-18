@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import { decodePng } from "#core/png";
 import type { EmojiDef } from "#emoji/types";
 import { buildInventoryIcons, specialDisplay } from "#inventory/icons";
 import { renderInventoryIcon } from "#inventory/render";
+import { PackStack, type PackInfo } from "#packs/package";
+import { PackResolver } from "#packs/resolver";
 
 import { fixturePack } from "../helpers/fixture-pack.ts";
 
@@ -43,6 +48,49 @@ describe("inventory icons", () => {
     expect(withoutSpecials.skipped.find(skip => skip.item === "test_special")?.reason).toBe(
       "special model has no emoji",
     );
+  });
+
+  test("ignores unsafe item names and reports unknown ones", () => {
+    const unsafe = build(["../../secret"]);
+    expect(unsafe.items).toEqual([]);
+    expect(unsafe.icons).toEqual([]);
+    expect(unsafe.skipped).toEqual([]);
+    const unknown = build(["missing_item"]);
+    expect(unknown.items).toEqual(["missing_item"]);
+    expect(unknown.icons).toEqual([]);
+    expect(unknown.skipped).toEqual([{ item: "missing_item", reason: "no item model" }]);
+  });
+
+  test("renders an item that exists only in a local directory pack", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "minecraft-emojis-local-pack-"));
+    try {
+      const write = (relative: string, data: string | Buffer) => {
+        const file = path.join(root, relative);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, data);
+      };
+      write("pack.mcmeta", JSON.stringify({ pack: { pack_format: 88 } }));
+      write(
+        "assets/minecraft/items/custom_item.json",
+        JSON.stringify({ model: { type: "minecraft:model", model: "minecraft:item/custom_item" } }),
+      );
+      write(
+        "assets/minecraft/models/item/custom_item.json",
+        JSON.stringify({ parent: "item/generated", textures: { layer0: "minecraft:item/custom_item" } }),
+      );
+      write(
+        "assets/minecraft/textures/item/custom_item.png",
+        fs.readFileSync(path.join(fixture.root, "assets/minecraft/textures/item/test_item.png")),
+      );
+      const local: PackInfo = { name: "custom", path: root, source: "dir", base: false, disable: [] };
+      const stack = new PackStack([local, ...fixture.stack.packs]);
+      const resolver = new PackResolver(stack);
+      const result = buildInventoryIcons(resolver, new Map(), { items: ["custom_item"] });
+      expect(result.icons).toMatchObject([{ item: "custom_item", kind: "sprite", textures: ["item/custom_item"] }]);
+      expect(result.skipped).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("prefers a no-indicator model sibling when the pack provides one", () => {

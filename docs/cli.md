@@ -22,7 +22,7 @@ The default follows the newest full release. `release` is the same, `snapshot` f
 
 ```text
 -v, --minecraft-version <version>  Minecraft version (default: latest; release, snapshot or an id)
--c, --cache-dir <path>            Cache directory (default: OS user cache directory)
+-c, --cache-dir <path>            Cache directory (default: the system cache directory)
     --no-cache                    Download into a temporary cache, removed on exit
     --pack-version <name=version> Pin a Modrinth pack version (repeatable)
     --skip-pack <name>            Leave out a pack (repeatable)

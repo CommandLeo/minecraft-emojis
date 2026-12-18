@@ -8,6 +8,7 @@ import { runRenderInventory } from "#commands/render-inventory";
 import { runRenderSheet } from "#commands/sheet";
 import { readJson } from "#core/cache";
 import { DEFAULT_PACKS } from "#core/config";
+import { getLogMode, setSilent } from "#core/log";
 import { decodePng } from "#core/png";
 
 const cacheDir = path.resolve(".cache");
@@ -80,6 +81,28 @@ describe("render command output", () => {
     expect(manifest?.emojis.map(emoji => emoji.name)).toEqual(["oak_log"]);
   });
 
+  testIf("library renders restore the previous log mode on success and errors", async () => {
+    setSilent(false);
+    try {
+      await runRender(["oak_log"], base());
+      expect(getLogMode()).toBe("text");
+
+      const out = tempDir();
+      await runRenderInventory(["apple"], { ...base(), out, shading: true });
+      expect(getLogMode()).toBe("text");
+
+      await runRenderSheet("emojis", { ...base(), out, cell: "16", only: "oak_log" });
+      expect(getLogMode()).toBe("text");
+
+      const notADir = path.join(out, "not-a-dir");
+      fs.writeFileSync(notADir, "x");
+      await expect(runRender(["oak_log"], { ...base(), out: notADir })).rejects.toThrow();
+      expect(getLogMode()).toBe("text");
+    } finally {
+      setSilent(true);
+    }
+  });
+
   testIf("omitting out renders in memory without writing output files", async () => {
     const cwd = tempDir();
     const previous = process.cwd();
@@ -144,6 +167,35 @@ describe("render command output", () => {
     } finally {
       process.exitCode = previous;
     }
+  });
+
+  testIf("a custom local-pack item is rendered and not reported missing", async () => {
+    const out = tempDir();
+    const pack = tempDir();
+    const write = (relative: string, data: string) => {
+      const file = path.join(pack, relative);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, data);
+    };
+    write("pack.mcmeta", JSON.stringify({ pack: { pack_format: 88 } }));
+    write(
+      "assets/minecraft/items/custom_item.json",
+      JSON.stringify({ model: { type: "minecraft:model", model: "minecraft:item/custom_item" } }),
+    );
+    write(
+      "assets/minecraft/models/item/custom_item.json",
+      JSON.stringify({ parent: "item/generated", textures: { layer0: "minecraft:item/apple" } }),
+    );
+
+    const result = await runRenderInventory(["custom_item"], {
+      ...base(),
+      out,
+      shading: true,
+      packDir: [`custom=${pack}`],
+    });
+
+    expect(result.missing).toEqual([]);
+    expect(fs.existsSync(path.join(out, "inventory", "custom_item.png"))).toBe(true);
   });
 
   testIf("render-sheet writes the grid and its index", async () => {

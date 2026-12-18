@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -83,6 +84,16 @@ function pickVersion(
   return chosen;
 }
 
+function cachedArchiveValid(zip: string, expectedSha1: string | undefined): boolean {
+  if (!expectedSha1) return true;
+  try {
+    const actual = crypto.createHash("sha1").update(fs.readFileSync(zip)).digest("hex");
+    return actual.toLowerCase() === expectedSha1.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 function cachedSource(
   cache: Cache,
   project: string,
@@ -101,8 +112,11 @@ function cachedSource(
     entries.push({ zip, info });
   }
 
+  const valid = (entry: CachedSource): boolean => cachedArchiveValid(entry.zip, entry.info.sha1);
   const pinned = version && version !== "latest";
-  if (pinned) return entries.find(entry => entry.info.version === version);
+  if (pinned) {
+    return entries.find(entry => (entry.info.version === version || entry.info.version_id === version) && valid(entry));
+  }
 
   // An exact game version wins over a snapshot fallback, and a newer cached pack
   // wins over an older one, matching what a fresh resolve would download.
@@ -110,12 +124,12 @@ function cachedSource(
   // to SourceInfo if a project's versions ever stop sorting that way.
   const sorted = entries.toSorted((a, b) => b.info.version.localeCompare(a.info.version, undefined, { numeric: true }));
   for (const target of compatible) {
-    const entry = sorted.find(candidate => candidate.info.game_versions.includes(target));
+    const entry = sorted.find(candidate => candidate.info.game_versions.includes(target) && valid(candidate));
     if (entry) return entry;
   }
   // A cached pack that predates the selected version is still usable: reuse it with the
   // caller's warning instead of requiring the API. --refresh-packs re-resolves.
-  return sorted[0];
+  return sorted.find(valid);
 }
 
 function toPackInfo(spec: { name: string; disable?: string[] }, cached: CachedSource, files: PackFiles): PackInfo {

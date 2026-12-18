@@ -126,7 +126,7 @@ export async function ensureVanilla(version: string | undefined, cache: Cache): 
   const { id, entry } = await findVersion(cache, version);
   const jar = cache.file("jars", id, "client.jar");
 
-  if (!fs.existsSync(jar)) {
+  const downloadJar = async (): Promise<void> => {
     const pkg = await fetchJson<VersionPackage>(entry.url);
     const client = pkg.downloads.client;
     if (!client) throw new Error(`Minecraft ${id} has no client download`);
@@ -137,11 +137,33 @@ export async function ensureVanilla(version: string | undefined, cache: Cache): 
       expectedSha1: client.sha1,
     });
     printDetail(jar);
+  };
+
+  const hadCachedJar = fs.existsSync(jar);
+  if (!hadCachedJar) {
+    await downloadJar();
   } else {
     printStep("client.jar", `cached · ${formatBytes(fs.statSync(jar).size)}`);
   }
 
-  const zip = await openZip(jar);
+  let zip;
+  try {
+    zip = await openZip(jar);
+  } catch (error) {
+    if (!hadCachedJar) {
+      fs.rmSync(jar, { force: true });
+      throw error;
+    }
+    printWarning(`cached client.jar could not be opened; downloading it again`);
+    fs.rmSync(jar, { force: true });
+    await downloadJar();
+    try {
+      zip = await openZip(jar);
+    } catch (retryError) {
+      fs.rmSync(jar, { force: true });
+      throw retryError;
+    }
+  }
   const files = zipPackFiles(zip, "");
   let format: number | undefined;
   const versionJson = zip.read("version.json");

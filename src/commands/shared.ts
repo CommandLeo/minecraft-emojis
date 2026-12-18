@@ -2,9 +2,8 @@ import path from "node:path";
 
 import type { Command } from "commander";
 
-import { userCacheDir } from "#core/cache";
 import { DEFAULT_MC_VERSION } from "#core/config";
-import { printHeader, setLogMode, type LogMode } from "#core/log";
+import { configureLog, printHeader, type LogMode } from "#core/log";
 import { buildEmojiRegistry, type EmojiRegistry } from "#emoji/registry";
 import { renderEmoji, type RenderContext } from "#emoji/render";
 import type { EmojiDef } from "#emoji/types";
@@ -15,13 +14,14 @@ import { PackResolver } from "#packs/resolver";
 
 export interface PackCliOptions {
   version: string;
-  cacheDir: string;
+  cacheDir?: string;
   cache: boolean;
   packVersion: string[];
   skipPack: string[];
   disable: string[];
   packDir: string[];
   refreshPacks?: boolean;
+  log?: LogMode;
   silent?: boolean;
 }
 
@@ -32,7 +32,7 @@ function collect(value: string, previous: string[] = []): string[] {
 export function addPackOptions(command: Command): Command {
   return command
     .option("-v, --minecraft-version <version>", "Minecraft version", DEFAULT_MC_VERSION)
-    .option("-c, --cache-dir <path>", "Cache directory", userCacheDir())
+    .option("-c, --cache-dir <path>", "Cache directory (default: the system cache directory)")
     .option("--no-cache", "Download and extract into a temporary cache, removed on exit")
     .option("--pack-version <name=version>", "Pin a Modrinth pack version (repeatable)", collect, [])
     .option("--skip-pack <name>", "Leave out a pack (repeatable)", collect, [])
@@ -70,19 +70,20 @@ export interface Workspace {
   dispose(): void;
 }
 
-function logModeFor(options: PackCliOptions, json = false): LogMode {
+export function logModeFor(options: Pick<PackCliOptions, "log" | "silent">, json = false): LogMode {
+  if (options.log) return options.log;
   if (options.silent) return "off";
   return json ? "json" : "text";
 }
 
 /** Prints the run header before packs resolve; `--json` switches logs to JSON lines on stderr. */
 export function beginRun(options: PackCliOptions & { json?: boolean }, title: string, detail?: string): void {
-  setLogMode(logModeFor(options, Boolean(options.json)));
+  configureLog({ mode: logModeFor(options, Boolean(options.json)) });
   printHeader(title, detail);
 }
 
 export async function openPacks(options: PackCliOptions, json = false): Promise<PackSetup> {
-  setLogMode(logModeFor(options, json));
+  configureLog({ mode: logModeFor(options, json) });
   return ensurePacks({
     mcVersion: options.version,
     cacheDir: options.cache ? options.cacheDir : null,
@@ -91,6 +92,7 @@ export async function openPacks(options: PackCliOptions, json = false): Promise<
     disable: disables(options.disable),
     dirs: Object.entries(pairs(options.packDir, "--pack-dir")).map(([name, dir]) => ({ name, path: dir })),
     refreshPacks: Boolean(options.refreshPacks),
+    log: logModeFor(options, json),
     silent: options.silent ?? false,
   });
 }

@@ -1,4 +1,5 @@
 export { ensurePacks, type PackOverrides, type PackSetup } from "#packs/ensure";
+export type { LogMode } from "#core/log";
 export { PackStack, type PackInfo } from "#packs/package";
 export { PackResolver } from "#packs/resolver";
 export { buildEmojiRegistry, EmojiRegistry } from "#emoji/registry";

@@ -16,6 +16,7 @@ export function userCacheDir(): string {
 export class Cache {
   readonly dir: string;
   readonly temporary: boolean;
+  private cleanup: (() => void) | undefined;
 
   constructor(dir: string, temporary = false) {
     this.dir = path.resolve(dir);
@@ -25,24 +26,71 @@ export class Cache {
   file(...parts: string[]): string {
     return path.join(this.dir, ...parts);
   }
+
+  onDispose(cleanup: () => void): void {
+    this.cleanup = cleanup;
+  }
+
+  dispose(): void {
+    const cleanup = this.cleanup;
+    this.cleanup = undefined;
+    cleanup?.();
+  }
 }
 
-/** A fresh cache that is removed when the process exits. */
+const temporaryDirs = new Set<string>();
+let tempHandlersInstalled = false;
+
+function removeTemporaryDirs(): void {
+  for (const dir of temporaryDirs) fs.rmSync(dir, { recursive: true, force: true });
+  temporaryDirs.clear();
+}
+
+const onExit = () => removeTemporaryDirs();
+
+function handleSignal(signal: "SIGINT" | "SIGTERM", code: number, handler: () => void): void {
+  const hasHostHandler = process.listeners(signal).some(listener => listener !== handler);
+  if (hasHostHandler) return;
+  removeTemporaryDirs();
+  uninstallTempHandlers();
+  process.exit(code);
+}
+
+const onSigint = () => handleSignal("SIGINT", 130, onSigint);
+const onSigterm = () => handleSignal("SIGTERM", 143, onSigterm);
+
+function installTempHandlers(): void {
+  if (tempHandlersInstalled) return;
+  tempHandlersInstalled = true;
+  process.on("exit", onExit);
+  process.prependListener("SIGINT", onSigint);
+  process.prependListener("SIGTERM", onSigterm);
+}
+
+function uninstallTempHandlers(): void {
+  if (!tempHandlersInstalled) return;
+  tempHandlersInstalled = false;
+  process.off("exit", onExit);
+  process.off("SIGINT", onSigint);
+  process.off("SIGTERM", onSigterm);
+}
+
+function registerTemporaryDir(dir: string): () => void {
+  temporaryDirs.add(dir);
+  installTempHandlers();
+  return () => {
+    temporaryDirs.delete(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (temporaryDirs.size === 0) uninstallTempHandlers();
+  };
+}
+
+/** A fresh cache that is removed on dispose or when the process exits. */
 export function temporaryCache(): Cache {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `${APP_CACHE_NAME}-`));
-  const remove = () => fs.rmSync(dir, { recursive: true, force: true });
-  process.once("exit", remove);
-  // Node does not emit "exit" for the default signal handlers, so clean up explicitly.
-  for (const [signal, code] of [
-    ["SIGINT", 130],
-    ["SIGTERM", 143],
-  ] as const) {
-    process.once(signal, () => {
-      remove();
-      process.exit(code);
-    });
-  }
-  return new Cache(dir, true);
+  const cache = new Cache(dir, true);
+  cache.onDispose(registerTemporaryDir(dir));
+  return cache;
 }
 
 export function readJson<T>(file: string): T | undefined {

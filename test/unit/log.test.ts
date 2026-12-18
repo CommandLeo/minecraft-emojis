@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { formatDuration, setLogMode, setSilent, startProgress } from "#core/log";
+import { configureLogFromOptions, formatDuration, getLogMode, setLogMode, setSilent, startProgress } from "#core/log";
 
 let output = "";
 let restore: (() => void) | undefined;
@@ -34,6 +34,18 @@ afterEach(() => {
   setSilent(false);
 });
 
+describe("log configuration", () => {
+  test("library options default to off and can select a mode", () => {
+    setSilent(false);
+    configureLogFromOptions({});
+    expect(getLogMode()).toBe("off");
+    configureLogFromOptions({ log: "json" });
+    expect(getLogMode()).toBe("json");
+    configureLogFromOptions({ silent: false });
+    expect(getLogMode()).toBe("text");
+  });
+});
+
 describe("progress", () => {
   test("prints only a recap off a TTY", () => {
     capture();
@@ -45,6 +57,17 @@ describe("progress", () => {
     expect(output).not.toContain("0/4");
     expect(output).not.toContain("%");
     expect(output).not.toContain("\r");
+  });
+
+  test("close stops a bar without printing a recap", () => {
+    capture(true);
+    const progress = startProgress({ label: "download", total: 2, unit: "bytes" });
+    progress.update(1);
+    progress.close();
+    progress.done();
+
+    expect(output).toContain("\x1b[?7h");
+    expect(output).not.toContain("download: 1 B");
   });
 
   test("reads byte counts as sizes", () => {

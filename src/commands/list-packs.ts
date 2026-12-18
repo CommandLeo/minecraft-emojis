@@ -20,33 +20,37 @@ export function registerListPacks(program: Command): void {
     const started = Date.now();
     beginRun(options, "Minecraft Emojis", "resource packs");
     const setup = await openPacks(options, Boolean(options.json));
-    const payload = {
-      minecraft: setup.mcVersion,
-      cache: setup.cache.dir,
-      temporary: setup.cache.temporary,
-      packs: setup.packs.map(pack => ({
-        name: pack.name,
-        version: pack.version,
-        source: pack.source,
-        path: pack.path,
-        format: pack.format,
-        description: pack.description,
-        disable: pack.disable,
-      })),
-    };
+    try {
+      const payload = {
+        minecraft: setup.mcVersion,
+        cache: setup.cache.dir,
+        temporary: setup.cache.temporary,
+        packs: setup.packs.map(pack => ({
+          name: pack.name,
+          version: pack.version,
+          source: pack.source,
+          path: pack.path,
+          format: pack.format,
+          description: pack.description,
+          disable: pack.disable,
+        })),
+      };
 
-    if (options.json) {
-      console.log(JSON.stringify(payload, null, 2));
-      return;
-    }
+      if (options.json) {
+        console.log(JSON.stringify(payload, null, 2));
+        return;
+      }
 
-    printStep("minecraft", setup.mcVersion);
-    printStep("cache", setup.cache.temporary ? "(temporary)" : setup.cache.dir);
-    for (const pack of setup.packs) {
-      printStep(pack.name, `${pack.version ?? "local"} · ${pack.source}`);
-      printDetail(pack.path);
-      if (pack.disable.length > 0) printDetail(`disabled: ${pack.disable.join(", ")}`);
+      printStep("minecraft", setup.mcVersion);
+      printStep("cache", setup.cache.temporary ? "(temporary)" : setup.cache.dir);
+      for (const pack of setup.packs) {
+        printStep(pack.name, `${pack.version ?? "local"} · ${pack.source}`);
+        printDetail(pack.path);
+        if (pack.disable.length > 0) printDetail(`disabled: ${pack.disable.join(", ")}`);
+      }
+      printStep("total", formatDuration(Date.now() - started));
+    } finally {
+      setup.dispose();
     }
-    printStep("total", formatDuration(Date.now() - started));
   });
 }

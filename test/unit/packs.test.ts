@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,8 +9,8 @@ import { setSilent } from "#core/log";
 import { openZip } from "#core/zip";
 import { loadModel } from "#packs/model";
 import { ensureModrinthPack } from "#packs/modrinth";
-import { PackStack, findPackRoot, isDisabled, zipPackFiles, type PackInfo } from "#packs/package";
-import { fallbackReleases, isMovingVersion, latestGameVersion } from "#packs/vanilla";
+import { PackStack, dirPackFiles, findPackRoot, isDisabled, zipPackFiles, type PackInfo } from "#packs/package";
+import { ensureVanilla, fallbackReleases, isMovingVersion, latestGameVersion } from "#packs/vanilla";
 
 import { writeZip } from "../helpers/zip.ts";
 
@@ -115,6 +116,29 @@ describe("pack stack", () => {
     expect(stack.read("blockstates/missing.json")).toBeNull();
   });
 
+  test("directory pack reads stay inside the pack root", () => {
+    const pack = makePack("traversal", {});
+    const secret = path.join(pack.path, "assets", "secret.json");
+    fs.mkdirSync(path.dirname(secret), { recursive: true });
+    fs.writeFileSync(secret, '{"secret":true}');
+    const files = dirPackFiles(pack.path);
+    expect(files.read("../secret.json")).toBeNull();
+    expect(files.read("blockstates/../../secret.json")).toBeNull();
+    expect(files.list("../")).toEqual([]);
+  });
+
+  test("directory pack reads reject symlinks that point outside the pack", () => {
+    if (process.platform === "win32") return;
+    const pack = makePack("symlink", {});
+    const outside = path.join(tempDir("minecraft-emojis-outside-"), "secret.json");
+    fs.writeFileSync(outside, '{"secret":true}');
+    const link = path.join(pack.path, "assets", "minecraft", "blockstates", "escape.json");
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(outside, link);
+    const files = dirPackFiles(pack.path);
+    expect(files.read("blockstates/escape.json")).toBeNull();
+  });
+
   test("disabled assets fall through to the next pack", () => {
     const first = makePack("first", { "blockstates/x.json": "first" });
     first.disable = ["blockstates/x.json"];
@@ -185,7 +209,13 @@ describe("pack roots and zip archives", () => {
   });
 });
 
-function cachedPack(cacheDir: string, project: string, version: string, gameVersions: string[]): void {
+function cachedPack(
+  cacheDir: string,
+  project: string,
+  version: string,
+  gameVersions: string[],
+  versionId = version,
+): void {
   const dir = path.join(cacheDir, "packs", project, version);
   writeZip(path.join(dir, "pack.zip"), {
     "pack.mcmeta": JSON.stringify({ pack: { pack_format: 88 } }),
@@ -195,7 +225,7 @@ function cachedPack(cacheDir: string, project: string, version: string, gameVers
     JSON.stringify({
       project,
       version,
-      version_id: version,
+      version_id: versionId,
       game_versions: gameVersions,
       url: "https://example.invalid/pack.zip",
       sha1: "",
@@ -253,6 +283,53 @@ describe("cached Modrinth packs", () => {
     }
   });
 
+  test("finds a cached pack pinned by version id without the API", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-modrinth-id-");
+    cachedPack(cacheDir, "pack", "2.5.6", ["26.4"], "v256");
+    const cache = new Cache(cacheDir);
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+
+    try {
+      const pack = await ensureModrinthPack({ name: "pack", project: "pack", version: "v256" }, "26.4", [], cache);
+      expect(pack.version).toBe("2.5.6");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  test("ignores a cached pack whose zip does not match its stored sha1", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-modrinth-corrupt-");
+    cachedPack(cacheDir, "pack", "2.5.6", ["26.4"]);
+    const source = path.join(cacheDir, "packs", "pack", "2.5.6", "source.json");
+    fs.writeFileSync(
+      source,
+      JSON.stringify({
+        project: "pack",
+        version: "2.5.6",
+        version_id: "2.5.6",
+        game_versions: ["26.4"],
+        url: "https://example.invalid/pack.zip",
+        sha1: "0".repeat(40),
+      }),
+    );
+    const cache = new Cache(cacheDir);
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+
+    try {
+      await expect(ensureModrinthPack({ name: "pack", project: "pack" }, "26.4", [], cache)).rejects.toThrow(/offline/);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   test("reuses a cached pack that does not list the selected version, without the API", async () => {
     setSilent(true);
     const cacheDir = tempDir("minecraft-emojis-cached-fallback-");
@@ -268,6 +345,176 @@ describe("cached Modrinth packs", () => {
       expect(pack.version).toBe("1.0");
     } finally {
       globalThis.fetch = original;
+    }
+  });
+});
+
+describe("corrupt vanilla cache", () => {
+  test("a cached jar that cannot be opened is downloaded again", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-vanilla-");
+    const id = "26.4";
+    const zipFile = path.join(tempDir("minecraft-emojis-vanilla-zip-"), "client.jar");
+    writeZip(zipFile, { "pack.mcmeta": JSON.stringify({ pack: { pack_format: 88 } }) });
+    const zipBody = fs.readFileSync(zipFile);
+    const sha1 = crypto.createHash("sha1").update(zipBody).digest("hex");
+    let downloads = 0;
+    let origin = "";
+    let server: ReturnType<typeof Bun.serve>;
+    server = Bun.serve({
+      port: 0,
+      fetch(request): Response {
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/version.json") {
+          return Response.json({
+            id,
+            downloads: { client: { url: `${origin}/client.jar`, sha1, size: zipBody.length } },
+          });
+        }
+        if (pathname === "/client.jar") {
+          downloads++;
+          return new Response(zipBody);
+        }
+        return new Response("missing", { status: 404 });
+      },
+    });
+    origin = `http://127.0.0.1:${server.port}`;
+    try {
+      const cache = new Cache(cacheDir);
+      fs.writeFileSync(
+        path.join(cacheDir, "version_manifest_v2.json"),
+        JSON.stringify({
+          latest: { release: id, snapshot: id },
+          versions: [
+            {
+              id,
+              type: "release",
+              url: `${origin}/version.json`,
+              sha1: "",
+              time: "2026-01-01T00:00:00Z",
+              releaseTime: "2026-01-01T00:00:00Z",
+            },
+          ],
+        }),
+      );
+      const jar = cache.file("jars", id, "client.jar");
+      fs.mkdirSync(path.dirname(jar), { recursive: true });
+      fs.writeFileSync(jar, "not a zip");
+
+      const pack = await ensureVanilla(id, cache);
+      expect(pack.version).toBe(id);
+      expect(downloads).toBe(1);
+      expect(fs.readFileSync(jar).equals(zipBody)).toBe(true);
+      pack.files?.close?.();
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("a failed retry removes the broken jar", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-vanilla-retry-");
+    const id = "26.4";
+    const invalid = Buffer.from("still not a zip");
+    const sha1 = crypto.createHash("sha1").update(invalid).digest("hex");
+    let origin = "";
+    let server: ReturnType<typeof Bun.serve>;
+    server = Bun.serve({
+      port: 0,
+      fetch(request): Response {
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/version.json") {
+          return Response.json({
+            id,
+            downloads: { client: { url: `${origin}/client.jar`, sha1, size: invalid.length } },
+          });
+        }
+        if (pathname === "/client.jar") return new Response(invalid);
+        return new Response("missing", { status: 404 });
+      },
+    });
+    origin = `http://127.0.0.1:${server.port}`;
+    try {
+      const cache = new Cache(cacheDir);
+      fs.writeFileSync(
+        path.join(cacheDir, "version_manifest_v2.json"),
+        JSON.stringify({
+          latest: { release: id, snapshot: id },
+          versions: [
+            {
+              id,
+              type: "release",
+              url: `${origin}/version.json`,
+              sha1: "",
+              time: "2026-01-01T00:00:00Z",
+              releaseTime: "2026-01-01T00:00:00Z",
+            },
+          ],
+        }),
+      );
+      const jar = cache.file("jars", id, "client.jar");
+      fs.mkdirSync(path.dirname(jar), { recursive: true });
+      fs.writeFileSync(jar, "not a zip");
+
+      await expect(ensureVanilla(id, cache)).rejects.toThrow();
+      expect(fs.existsSync(jar)).toBe(false);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("a fresh downloaded bad jar is not downloaded again", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-vanilla-fresh-");
+    const id = "26.4";
+    const invalid = Buffer.from("bad fresh zip");
+    const sha1 = crypto.createHash("sha1").update(invalid).digest("hex");
+    let downloads = 0;
+    let origin = "";
+    let server: ReturnType<typeof Bun.serve>;
+    server = Bun.serve({
+      port: 0,
+      fetch(request): Response {
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/version.json") {
+          return Response.json({
+            id,
+            downloads: { client: { url: `${origin}/client.jar`, sha1, size: invalid.length } },
+          });
+        }
+        if (pathname === "/client.jar") {
+          downloads++;
+          return new Response(invalid);
+        }
+        return new Response("missing", { status: 404 });
+      },
+    });
+    origin = `http://127.0.0.1:${server.port}`;
+    try {
+      const cache = new Cache(cacheDir);
+      fs.writeFileSync(
+        path.join(cacheDir, "version_manifest_v2.json"),
+        JSON.stringify({
+          latest: { release: id, snapshot: id },
+          versions: [
+            {
+              id,
+              type: "release",
+              url: `${origin}/version.json`,
+              sha1: "",
+              time: "2026-01-01T00:00:00Z",
+              releaseTime: "2026-01-01T00:00:00Z",
+            },
+          ],
+        }),
+      );
+      const jar = cache.file("jars", id, "client.jar");
+
+      await expect(ensureVanilla(id, cache)).rejects.toThrow();
+      expect(downloads).toBe(1);
+      expect(fs.existsSync(jar)).toBe(false);
+    } finally {
+      server.stop(true);
     }
   });
 });

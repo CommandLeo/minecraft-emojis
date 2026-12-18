@@ -1,4 +1,5 @@
 import { canonicalState, propertiesOf } from "#packs/blockstate";
+import { ModelNotFoundError } from "#packs/model";
 import type { PackResolver } from "#packs/resolver";
 import { projectParts } from "#render/project";
 
@@ -196,13 +197,18 @@ export function explicitModelKeys(resolver: PackResolver, overrides: readonly Em
 
 /** A variant that cannot render from its locked view is not an emoji. */
 function renders(resolver: PackResolver, def: BlockDef): boolean {
-  const parts = blockParts(def, resolver);
-  const getTexture = (ref: string, tint: [number, number, number] | null) =>
-    tint ? resolver.tintedTexture(ref, tint) : resolver.texture(ref);
-  const visible = (view: BlockDef["view"]) =>
-    !isEmpty(projectParts(parts, getTexture, { size: 32, view: view ?? "south" }));
-  if (visible(def.view)) return true;
-  return Boolean(def.fallback && visible("top"));
+  try {
+    const parts = blockParts(def, resolver);
+    const getTexture = (ref: string, tint: [number, number, number] | null) =>
+      tint ? resolver.tintedTexture(ref, tint) : resolver.texture(ref);
+    const visible = (view: BlockDef["view"]) =>
+      !isEmpty(projectParts(parts, getTexture, { size: 32, view: view ?? "south" }));
+    if (visible(def.view)) return true;
+    return Boolean(def.fallback && visible("top"));
+  } catch (error) {
+    if (error instanceof ModelNotFoundError) return false;
+    throw error;
+  }
 }
 
 /**

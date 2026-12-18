@@ -8,6 +8,7 @@ import {
   type SelectedItemSpecial,
 } from "#packs/item-model";
 import type { DisplayTransform, Model } from "#packs/model";
+import { isPackName } from "#packs/package";
 import type { PackResolver } from "#packs/resolver";
 import type { Rgb } from "#packs/tint";
 import { affineMul, IDENTITY_AFFINE, matMul, quatMatrix, rotationXYZ, scaleMatrix, type Affine } from "#render/math";
@@ -137,7 +138,8 @@ export function buildInventoryIcons(
   itemEmojis: ReadonlyMap<string, string> = new Map(),
   options: { items?: readonly string[] } = {},
 ): InventoryResult {
-  const items = options.items ? [...options.items] : itemNames(resolver);
+  const allItems = itemNames(resolver);
+  const items = options.items ? options.items.filter(isPackName) : allItems;
   const icons: InventoryIcon[] = [];
   const skipped: SkippedItem[] = [];
 
