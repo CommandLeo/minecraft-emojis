@@ -155,7 +155,7 @@ export async function ensureVanilla(version: string | undefined, cache: Cache): 
     const pkg = await fetchJson<VersionPackage>(entry.url);
     const client = pkg.downloads.client;
     if (!client) throw new Error(`Minecraft ${id} has no client download`);
-    printStep("client.jar", `${id} · ${formatBytes(client.size)}`);
+    printStep("vanilla", `${id} · ${formatBytes(client.size)}`);
     await downloadFile(client.url, jar, {
       item: "client.jar",
       total: client.size,
@@ -177,7 +177,7 @@ export async function ensureVanilla(version: string | undefined, cache: Cache): 
     await downloadJar();
     downloaded = true;
   } else {
-    printStep("client.jar", `cached · ${formatBytes(fs.statSync(jar).size)}`);
+    printStep("vanilla", `cached · ${id}`);
   }
 
   let zip;

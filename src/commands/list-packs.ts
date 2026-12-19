@@ -45,7 +45,8 @@ export function registerListPacks(program: Command): void {
       printStep("minecraft", setup.mcVersion);
       printStep("cache", setup.cache.temporary ? "(temporary)" : setup.cache.dir);
       for (const pack of setup.packs) {
-        printStep(pack.name, `${pack.version ?? "local"} · ${pack.source}`);
+        const source = pack.source === "inline" ? "built-in" : `${pack.version ?? "local"} · ${pack.source}`;
+        printStep(pack.name, source);
         printDetail(pack.path);
         if (pack.enable !== undefined) printDetail(`allowed: ${pack.enable.join(", ") || "(none)"}`);
         if (pack.disable.length > 0) printDetail(`disabled: ${pack.disable.join(", ")}`);

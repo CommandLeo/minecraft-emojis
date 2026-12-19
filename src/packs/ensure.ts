@@ -138,7 +138,7 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
     const mcVersion = resolved.id;
 
     printSection("Resource packs");
-    setStepWidth([...specs.map(spec => spec.name), "client.jar"]);
+    setStepWidth(specs.map(spec => spec.name));
     for (const spec of specs) {
       let pack: PackInfo;
       if (spec.source.kind === "dir") {
@@ -154,6 +154,7 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
           ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
         };
       } else if (spec.source.kind === "inline") {
+        printStep(spec.name, "built-in");
         pack = {
           name: spec.name,
           path: `inline:${spec.name}`,
