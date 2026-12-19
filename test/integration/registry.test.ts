@@ -383,6 +383,13 @@ testIf("inventory icons cover every item", async () => {
     "minecraft:block/daylight_detector",
   );
 
+  // Redstone dust comes from the built-in inline pack.
+  expect(
+    resolver
+      .pick("redstone_wire", { east: "side", north: "none", power: "0", south: "none", west: "side" })
+      .map(pick => pick.model),
+  ).toContain("minecraft:block/inline_redstone_dust");
+
   // Selected redstone blocks use Redstone Tweaks' assets.
   expect(resolver.pick("piston", { extended: "false", facing: "north" }).map(pick => pick.model)).toContain(
     "minecraft:block/piston/normal",

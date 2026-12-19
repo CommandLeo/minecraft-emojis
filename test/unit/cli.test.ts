@@ -159,7 +159,6 @@ describe("--pack", () => {
     const root = tempRoot();
     try {
       const cacheDir = seedCache(root, id);
-      cacheModrinthPack(cacheDir, "fancy-dust", "1.0.0", id);
       cacheModrinthPack(cacheDir, "rails-3d", "4.0.0", id);
       cacheModrinthPack(cacheDir, "redstone-tweaks", "2.5.6", id);
       const local = localPack(root);
@@ -177,7 +176,8 @@ describe("--pack", () => {
       const payload = JSON.parse(child.stdout) as {
         packs: Array<{ name: string; source: string; enable?: string[] }>;
       };
-      expect(payload.packs.map(pack => pack.name)).toEqual(["fancy-dust", "3d-rails", "redstone-tweaks", "vanilla"]);
+      expect(payload.packs.map(pack => pack.name)).toEqual(["redstone-dust", "3d-rails", "redstone-tweaks", "vanilla"]);
+      expect(payload.packs[0]).toMatchObject({ name: "redstone-dust", source: "inline", path: "inline:redstone-dust" });
       expect(payload.packs[2]?.source).toBe("dir");
       expect(payload.packs[2]?.enable).toContain("blockstates/piston.json");
     } finally {

@@ -1,4 +1,5 @@
 import type { PackMeta } from "#packs/package";
+import { redstoneDustPack } from "#packs/redstone-dust";
 
 import pkg from "../../package.json" with { type: "json" };
 
@@ -77,12 +78,7 @@ export interface PackSpec {
  * unless a Modrinth pack source pins one explicitly.
  */
 export const DEFAULT_RESOURCE_PACKS: readonly PackSpec[] = [
-  {
-    // Supplies redstone_wire's 3D models and power indicators; it must outrank
-    // Redstone Tweaks, which also overrides that blockstate.
-    name: "fancy-dust",
-    source: { kind: "modrinth", project: "fancy-dust" },
-  },
+  redstoneDustPack,
   {
     name: "3d-rails",
     source: { kind: "modrinth", project: "rails-3d" },

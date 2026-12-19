@@ -1,8 +1,8 @@
 import type { EmojiDef } from "#emoji/types";
 
-// Redstone wire tint, ported from RedStoneWireBlock.COLORS (power 0 and 15).
-const DUST_OFF: [number, number, number] = [77, 0, 0];
-const DUST_ON: [number, number, number] = [255, 51, 0];
+// Redstone wire tint from RedstoneWireBlock.COLORS (power 0 and 15).
+const DUST_OFF: [number, number, number] = [76, 0, 0];
+const DUST_ON: [number, number, number] = [255, 50, 0];
 
 // Left-to-right line: connected east and west, no north/south stubs.
 const LINE = { north: "none", east: "side", south: "none", west: "side" };
