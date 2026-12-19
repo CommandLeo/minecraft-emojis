@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 
 import { Cache, readJson, writeJson } from "#core/cache";
@@ -118,13 +119,37 @@ export async function resolveMcVersionInfo(version: string | undefined, cache: C
   return { id, fallbacks: fallbackReleases(entry, manifest.versions) };
 }
 
+function jarHashPath(jar: string): string {
+  return `${jar}.sha1`;
+}
+
+function cachedJarMatches(jar: string): boolean {
+  let expected: string;
+  try {
+    expected = fs.readFileSync(jarHashPath(jar), "utf8").trim();
+  } catch (error) {
+    // Caches created before sidecar hashes existed have no expected hash to compare.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+    return false;
+  }
+  if (!expected) return false;
+  try {
+    const actual = crypto.createHash("sha1").update(fs.readFileSync(jar)).digest("hex");
+    return actual === expected.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Downloads the client JAR for a version into the shared `jars/` layout and reads
- * the resource pack straight out of it. The JAR is the only cached artifact.
+ * the resource pack straight out of it. The JAR and its recorded SHA1 sidecar are
+ * the only cached files.
  */
 export async function ensureVanilla(version: string | undefined, cache: Cache): Promise<PackInfo> {
   const { id, entry } = await findVersion(cache, version);
   const jar = cache.file("jars", id, "client.jar");
+  const hashFile = jarHashPath(jar);
 
   const downloadJar = async (): Promise<void> => {
     const pkg = await fetchJson<VersionPackage>(entry.url);
@@ -136,12 +161,21 @@ export async function ensureVanilla(version: string | undefined, cache: Cache): 
       total: client.size,
       expectedSha1: client.sha1,
     });
+    fs.writeFileSync(hashFile, `${client.sha1.toLowerCase()}\n`);
     printDetail(jar);
   };
 
+  let downloaded = false;
   const hadCachedJar = fs.existsSync(jar);
   if (!hadCachedJar) {
     await downloadJar();
+    downloaded = true;
+  } else if (!cachedJarMatches(jar)) {
+    printWarning("cached client.jar failed its hash check; downloading it again");
+    fs.rmSync(jar, { force: true });
+    fs.rmSync(hashFile, { force: true });
+    await downloadJar();
+    downloaded = true;
   } else {
     printStep("client.jar", `cached · ${formatBytes(fs.statSync(jar).size)}`);
   }
@@ -150,17 +184,20 @@ export async function ensureVanilla(version: string | undefined, cache: Cache): 
   try {
     zip = await openZip(jar);
   } catch (error) {
-    if (!hadCachedJar) {
+    if (downloaded) {
       fs.rmSync(jar, { force: true });
+      fs.rmSync(hashFile, { force: true });
       throw error;
     }
     printWarning(`cached client.jar could not be opened; downloading it again`);
     fs.rmSync(jar, { force: true });
+    fs.rmSync(hashFile, { force: true });
     await downloadJar();
     try {
       zip = await openZip(jar);
     } catch (retryError) {
       fs.rmSync(jar, { force: true });
+      fs.rmSync(hashFile, { force: true });
       throw retryError;
     }
   }

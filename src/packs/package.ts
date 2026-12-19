@@ -118,7 +118,16 @@ export function dirPackFiles(root: string): PackFiles {
         if (!dir) return [];
         return fs
           .readdirSync(dir, { withFileTypes: true })
-          .filter(entry => entry.isFile())
+          .filter(entry => {
+            if (entry.isFile()) return true;
+            if (!entry.isSymbolicLink()) return false;
+            try {
+              const file = resolveReal(path.join(relativeDir, entry.name));
+              return file !== null && fs.statSync(file).isFile();
+            } catch {
+              return false;
+            }
+          })
           .map(entry => entry.name);
       } catch {
         return [];

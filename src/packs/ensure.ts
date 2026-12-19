@@ -88,8 +88,8 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
     configureLogFromOptions({ log: overrides.log, silent: overrides.silent, json: overrides.json });
     const skipped = new Set(overrides.skip ?? []);
 
-    let specs = cloneSpecs(overrides.packs ?? DEFAULT_RESOURCE_PACKS);
-    specs.push(vanillaPack());
+    const provided = cloneSpecs(overrides.packs ?? DEFAULT_RESOURCE_PACKS);
+    let specs = [...provided, { ...vanillaPack(), ...(provided.some(spec => spec.base) ? { base: false } : {}) }];
     const names = new Set<string>();
     for (const spec of specs) {
       if (names.has(spec.name)) throw new Error(`duplicate pack name '${spec.name}'`);

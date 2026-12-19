@@ -7,7 +7,7 @@ import { downloadFile, fetchJson } from "#core/download";
 import { formatBytes, printDetail, printStep } from "#core/log";
 import { openZip } from "#core/zip";
 
-import { zipPackFiles, type PackFiles, type PackInfo } from "./package.ts";
+import { isPackName, zipPackFiles, type PackFiles, type PackInfo } from "./package.ts";
 import { warnIfIncompatible } from "./vanilla.ts";
 
 const API = "https://api.modrinth.com/v2";
@@ -184,6 +184,11 @@ export async function ensureModrinthPack(
   printStep(spec.name, "resolving");
   const list = await versions(spec.project);
   const version = pickVersion(list, spec.version, mcVersion, fallbacks);
+  if (!isPackName(version.version_number)) {
+    throw new Error(
+      `invalid Modrinth version '${version.version_number}' for ${spec.project}: expected a safe directory name`,
+    );
+  }
   warnIfIncompatible(spec.name, version.version_number, version.game_versions, mcVersion);
 
   // A refresh can still resolve to a version that is already cached.

@@ -29,11 +29,12 @@ Pass `-c .cache` to keep it beside the project instead. `--no-cache` downloads i
 <cache>/
   version_manifest_v2.json
   jars/<version>/client.jar
+  jars/<version>/client.jar.sha1
   packs/<modrinth-project>/<version>/pack.zip
   packs/<modrinth-project>/<version>/source.json
 ```
 
-The generator takes the client JAR from Mojang, verifies its SHA1, and reads it directly as the vanilla resource pack, so it extracts no assets. Packs stay zipped the same way. The generator selects Modrinth files by project slug and resolved version, verifies them, and reads them from the archive. Each cached pack keeps a `source.json` with the project, version, URL, hash and game versions, so version selection works without the API. The generator writes nothing outside the cache and `out/`.
+The generator takes the client JAR from Mojang, verifies its SHA1, records that hash beside the jar, and checks it again before reusing a cached jar, then reads the JAR directly as the vanilla resource pack, so it extracts no assets. Packs stay zipped the same way. The generator selects Modrinth files by project slug and resolved version, verifies them, and reads them from the archive. Each cached pack keeps a `source.json` with the project, version, URL, hash and game versions, so version selection works without the API. The generator writes nothing outside the cache and `out/`.
 
 Jars live at the same `jars/<version>/client.jar` path used by [minecraft-data-extraction](https://github.com/CommandLeo/minecraft-data-extraction), and both default to the same `minecraft-data` cache root, so the generator downloads the client JAR once and reuses it.
 
