@@ -21,21 +21,25 @@ function cubeAll(texture: string): Model {
 }
 
 /**
- * Redstone Tweaks ships these textures; vanilla only has block/note_block. When
- * the pack is skipped the generated note_block emoji already covers the block.
+ * Redstone Tweaks ships these textures; vanilla only has block/note_block. Newer
+ * releases drop the unpowered texture and item model, leaving the generated
+ * vanilla note_block emoji in place while still supplying the powered look.
  */
 export function noteBlockDefs(resolver: PackResolver): EmojiDef[] {
-  if (!resolver.texture("block/note_block/unpowered")) return [];
-  return [
-    {
+  const defs: EmojiDef[] = [];
+  if (resolver.texture("block/note_block/unpowered")) {
+    defs.push({
       name: "note_block",
       kind: "model",
       model: cubeAll("block/note_block/unpowered"),
-    },
-    {
+    });
+  }
+  if (resolver.texture("block/note_block/powered")) {
+    defs.push({
       name: "note_block_on",
       kind: "model",
       model: cubeAll("block/note_block/powered"),
-    },
-  ];
+    });
+  }
+  return defs;
 }
