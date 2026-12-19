@@ -105,7 +105,8 @@ export async function runRenderSheet(set: string | undefined, options: SheetCliO
     try {
       let cells: SheetCell[];
       if (kind === "inventory") {
-        const result = buildInventoryIcons(workspace.resolver, workspace.registry.itemEmojis);
+        const items = workspace.resolver.stack.baseAssetNames("items").filter(name => matchesSelection(name, options));
+        const result = buildInventoryIcons(workspace.resolver, workspace.registry.itemEmojis, { items });
         cells = result.icons
           .filter(icon => matchesSelection(icon.item, options))
           .map(icon => ({

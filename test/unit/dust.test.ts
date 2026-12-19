@@ -8,7 +8,7 @@ import { redstoneDustPack } from "#packs/redstone-dust";
 import { PackResolver } from "#packs/resolver";
 
 function dust(name: string) {
-  const def = dustDefs().find(candidate => candidate.name === name);
+  const def = dustDefs(resolver).find(candidate => candidate.name === name);
   if (!def || def.kind !== "block") throw new Error(`missing dust def: ${name}`);
   return def;
 }
@@ -86,5 +86,18 @@ describe("inline redstone dust", () => {
     expect(bounds(onTop)).toEqual({ minX: 0, maxX: 31, minY: 12, maxY: 19 });
     expect(opaqueColors(offTop)).toContain("76,0,0,255");
     expect(opaqueColors(onTop)).toContain("254,50,0,255");
+  });
+
+  test("only emits side views when the resolved model has side geometry", () => {
+    expect(dustDefs(new PackResolver(new PackStack([]))).map(def => def.name)).toEqual([
+      "redstone_dust_off_top",
+      "redstone_dust_on_top",
+    ]);
+    expect(dustDefs(resolver).map(def => def.name)).toEqual([
+      "redstone_dust_off",
+      "redstone_dust_on",
+      "redstone_dust_off_top",
+      "redstone_dust_on_top",
+    ]);
   });
 });

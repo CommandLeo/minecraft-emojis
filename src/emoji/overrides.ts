@@ -38,7 +38,7 @@ export function overrideEmojiDefs(resolver: PackResolver): EmojiDef[] {
     ...shieldDefs(),
     ...bellDefs(),
     ...fluidDefs(),
-    ...dustDefs(),
+    ...dustDefs(resolver),
     ...pistonSpecialDefs(),
     ...noteBlockDefs(resolver),
     ...skullDefs(),

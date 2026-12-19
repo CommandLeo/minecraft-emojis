@@ -166,6 +166,7 @@ export function zipPackFiles(zip: ZipReader, prefix = zipPackRoot(zip.entries)):
  */
 export class PackStack {
   private readonly readers = new Map<PackInfo, PackFiles>();
+  private readonly jsonCache = new Map<string, unknown | null>();
 
   constructor(readonly packs: PackInfo[]) {}
 
@@ -189,13 +190,18 @@ export class PackStack {
   }
 
   json<T>(relative: string): T | null {
+    if (this.jsonCache.has(relative)) return (this.jsonCache.get(relative) ?? null) as T | null;
     const buffer = this.read(relative);
-    if (!buffer) return null;
-    try {
-      return JSON.parse(buffer.toString("utf-8")) as T;
-    } catch {
-      return null;
+    let value: T | null = null;
+    if (buffer) {
+      try {
+        value = JSON.parse(buffer.toString("utf-8")) as T;
+      } catch {
+        value = null;
+      }
     }
+    this.jsonCache.set(relative, value);
+    return value;
   }
 
   /** Union of file names in a directory across packs. Earlier packs shadow later ones. */

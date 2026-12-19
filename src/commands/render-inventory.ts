@@ -72,7 +72,12 @@ export async function runRenderInventory(
       for (const name of missing) printWarning(`unknown item '${name}'`);
 
       const result = buildInventoryIcons(workspace.resolver, workspace.registry.itemEmojis, {
-        items: names.length > 0 ? names : undefined,
+        items:
+          names.length > 0
+            ? names.filter(name => matchesSelection(name, options))
+            : splitList(options.only).length === 0 && splitList(options.exclude).length === 0
+              ? undefined
+              : workspace.resolver.stack.baseAssetNames("items").filter(name => matchesSelection(name, options)),
       });
 
       const wanted = new Set(names);

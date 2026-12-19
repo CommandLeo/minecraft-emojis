@@ -144,10 +144,10 @@ export async function runRender(names: string[], options: RenderCliOptions): Pro
           manifestEmojis.push(entry);
           rendered.push(file === undefined ? { ...entry, png: image.png } : entry);
         } catch (error) {
-          if (error instanceof EmptyRenderError) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (error instanceof EmptyRenderError && names.length === 0) {
             skipped.push({ name: def.name, reason: "nothing visible from side or top" });
           } else {
-            const message = error instanceof Error ? error.message : String(error);
             errors.push(`${def.name}: ${message}`);
             failures.push({ name: def.name, reason: message });
             printWarning(`${def.name}: ${message}`);

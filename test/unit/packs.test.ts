@@ -235,6 +235,14 @@ describe("pack stack", () => {
     fs.writeFileSync(path.join(pack.path, "assets/minecraft/blockstates/invalid.json"), "not json");
     expect(stack.json("blockstates/invalid.json")).toBeNull();
   });
+
+  test("json caches parsed documents for the stack lifetime", () => {
+    const pack = makePack("json-cache", { "blockstates/x.json": '{"a":1}' });
+    const stack = new PackStack([pack]);
+    expect(stack.json("blockstates/x.json")).toEqual({ a: 1 });
+    fs.writeFileSync(path.join(pack.path, "assets/minecraft/blockstates/x.json"), '{"a":2}');
+    expect(stack.json("blockstates/x.json")).toEqual({ a: 1 });
+  });
 });
 
 describe("pack roots and zip archives", () => {

@@ -209,6 +209,18 @@ describe("render command output", () => {
     expect(fs.existsSync(path.join(out, "inventory", "custom_item.png"))).toBe(true);
   });
 
+  testIf("an explicitly requested emoji that renders empty is an error", async () => {
+    const out = tempDir();
+    const result = await runRender(["redstone_dust_off"], {
+      ...base(),
+      out,
+      disable: ["redstone-dust:textures/block/inline_redstone_dust.png"],
+    });
+
+    expect(result.errors).toHaveLength(1);
+    expect(result.rendered).toEqual([]);
+  });
+
   testIf("render-sheet writes the grid and its index", async () => {
     const out = tempDir();
 
