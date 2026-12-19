@@ -221,6 +221,13 @@ describe("render command output", () => {
     expect(result.rendered).toEqual([]);
   });
 
+  testIf("render-sheet rejects a sheet over the pixel cap", async () => {
+    const out = tempDir();
+    await expect(runRenderSheet("emojis", { ...base(), out, cell: "1024", only: "oak*" })).rejects.toThrow(
+      /sheet too large/,
+    );
+  });
+
   testIf("render-sheet writes the grid and its index", async () => {
     const out = tempDir();
 

@@ -51,8 +51,8 @@ interface SheetCell {
   render(size: number): RenderedImage;
 }
 
-/** Hard cap so a large --cell cannot allocate a multi-gigabyte sheet. */
-const MAX_SHEET_PIXELS = 100_000_000;
+/** Hard cap so a large --cell cannot allocate hundreds of megabytes for one sheet. */
+const MAX_SHEET_PIXELS = 25_000_000;
 
 function sheetSet(value: string | undefined): SheetSet {
   const set = (value ?? "emojis").toLowerCase();
@@ -128,7 +128,9 @@ export async function runRenderSheet(set: string | undefined, options: SheetCliO
       const width = columns * cell;
       const height = rows * cell;
       if (width * height > MAX_SHEET_PIXELS) {
-        throw new Error(`sheet too large: ${width}x${height}; reduce --cell or --cols`);
+        throw new Error(
+          `sheet too large: ${width}x${height} (${width * height} px > ${MAX_SHEET_PIXELS} px); reduce --cell or --cols`,
+        );
       }
       const sheet = createImage(width, height);
 
