@@ -79,6 +79,19 @@ describe("render command output", () => {
     expect(manifest?.emojis.map(emoji => emoji.name)).toEqual(["oak_log"]);
   });
 
+  testIf("a narrowed primary render leaves existing files and manifest alone", async () => {
+    const out = tempDir();
+    fs.mkdirSync(path.join(out, "emojis"), { recursive: true });
+    fs.writeFileSync(path.join(out, "emojis", "stale.png"), "old");
+    fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(sentinel));
+
+    await runRender([], { ...base(), out, primary: true, only: "oak_log" });
+
+    expect(fs.existsSync(path.join(out, "emojis", "stale.png"))).toBe(true);
+    expect(fs.existsSync(path.join(out, "emojis", "oak_log.png"))).toBe(true);
+    expect(readJson(path.join(out, "manifest.json"))).toEqual(sentinel);
+  });
+
   testIf("library renders restore the previous log mode on success and errors", async () => {
     setSilent(false);
     try {

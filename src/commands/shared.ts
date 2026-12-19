@@ -50,6 +50,7 @@ function parsePackSpecs(values: readonly string[] | undefined): PackSpec[] {
     const separator = value.indexOf("=");
     if (separator <= 0) throw new Error(`--pack expects <name=source>, got "${value}"`);
     const name = value.slice(0, separator);
+    if (specs.has(name)) throw new Error(`duplicate pack name '${name}'`);
     const source = value.slice(separator + 1);
     if (source.startsWith("dir:")) {
       const dir = source.slice("dir:".length);
@@ -186,8 +187,8 @@ export function selectDefs(
     const missing: string[] = [];
     for (const name of names) {
       const def = registry.get(name);
-      if (def) defs.push(def);
-      else missing.push(name);
+      if (!def) missing.push(name);
+      else if (matchesSelection(def.name, options)) defs.push(def);
     }
     return { defs, missing };
   }

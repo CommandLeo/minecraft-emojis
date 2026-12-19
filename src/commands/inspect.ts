@@ -53,8 +53,8 @@ export function registerInspectBlock(program: Command): void {
 
   command.action(async (block: string, options: InspectBlockCliOptions) => {
     const started = Date.now();
-    const size = parseSize(options.size);
     beginRun(options, `Inspect ${block}`);
+    const size = parseSize(options.size);
     const workspace = await openWorkspace(options, Boolean(options.json));
     try {
       if (!isPackName(block)) {
@@ -179,8 +179,8 @@ export function registerInspectItem(program: Command): void {
 
   command.action(async (item: string, options: InspectItemCliOptions) => {
     const started = Date.now();
-    const size = parseSize(options.size);
     beginRun(options, `Inspect ${item}`);
+    const size = parseSize(options.size);
     const workspace = await openWorkspace(options, Boolean(options.json));
     try {
       if (!isPackName(item)) {

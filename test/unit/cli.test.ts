@@ -14,6 +14,8 @@ const failingCases = [
   ["render-emojis", "--size", "0"],
   ["render-inventory", "--size", "0"],
   ["render-sheet", "emojis", "--cell", "0"],
+  ["inspect-block", "stone", "--size", "0"],
+  ["inspect-item", "stone", "--size", "0"],
 ];
 
 function tempRoot(): string {
@@ -227,6 +229,26 @@ describe("--pack", () => {
       );
       expect(child.status).toBe(1);
       expect(child.stderr).toContain("duplicate pack name 'vanilla'");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("rejects duplicate explicit pack names", () => {
+    const root = tempRoot();
+    try {
+      const local = localPack(root);
+      const child = runCli(
+        "list-packs",
+        "--json",
+        "--no-default-packs",
+        "--pack",
+        `same=dir:${local}`,
+        "--pack",
+        `same=dir:${local}`,
+      );
+      expect(child.status).toBe(1);
+      expect(child.stderr).toContain("duplicate pack name 'same'");
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

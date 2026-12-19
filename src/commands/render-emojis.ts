@@ -110,8 +110,10 @@ export async function runRender(names: string[], options: RenderCliOptions): Pro
       const emojiDir = root === undefined ? undefined : path.join(root, "emojis");
       if (emojiDir !== undefined) fs.mkdirSync(emojiDir, { recursive: true });
 
-      // A primary run replaces the full set; --clean also clears a narrowed run.
-      const cleared = options.clean || (options.primary && names.length === 0);
+      const fullSelection =
+        names.length === 0 && splitList(options.only).length === 0 && splitList(options.exclude).length === 0;
+      // A full primary run replaces the full set; --clean also clears a narrowed run.
+      const cleared = options.clean || (options.primary && fullSelection);
       const replace = cleared && defs.length > 0;
       if (root !== undefined && emojiDir !== undefined && replace) {
         for (const file of fs.readdirSync(emojiDir)) {
@@ -173,12 +175,7 @@ export async function runRender(names: string[], options: RenderCliOptions): Pro
         skipped: [...workspace.registry.skipped.map(skip => ({ ...skip })), ...skipped, ...failures],
       };
       // A narrowed run leaves the full manifest alone; it describes the last directory-clearing run.
-      const complete =
-        replace ||
-        (names.length === 0 &&
-          splitList(options.only).length === 0 &&
-          splitList(options.exclude).length === 0 &&
-          !options.primary);
+      const complete = replace || (fullSelection && !options.primary);
       if (root !== undefined && complete) {
         fs.writeFileSync(path.join(root, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
       }
