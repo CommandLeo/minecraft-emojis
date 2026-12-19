@@ -24,9 +24,6 @@ export const SIDE_SYMMETRIC_BLOCKS = new Set([
 export const FRONT_ONLY_SUFFIXES = ["_fence_gate", "_hanging_sign"];
 export const FRONT_ONLY_BLOCKS = new Set(["big_dripleaf", "big_dripleaf_stem", "stonecutter"]);
 
-/** Wall torches store the side they point away from, so their left and right views swap. */
-export const MIRRORED_SIDE_BLOCKS = new Set(["wall_torch", "soul_wall_torch", "copper_wall_torch"]);
-
 /** Rods read end-on from the front; the side and vertical views carry the shape. */
 const NO_FRONT_SUFFIXES = ["_lightning_rod"];
 const NO_FRONT_BLOCKS = new Set(["end_rod", "lightning_rod"]);
@@ -60,10 +57,11 @@ export const PRIMARY_OVERRIDES: Record<string, string> = {
   piston_head: "piston_head_right",
   redstone_wire: "redstone_dust_off",
   repeater: "repeater_1_off_right",
-  // A wall torch reads better than the edge-on front view.
+  // Wall torches and tripwire hooks read better than the edge-on front view.
   copper_wall_torch: "copper_wall_torch_left",
   redstone_wall_torch: "redstone_torch_wall_left",
   soul_wall_torch: "soul_wall_torch_left",
+  tripwire_hook: "tripwire_hook_left",
   wall_torch: "wall_torch_left",
 };
 

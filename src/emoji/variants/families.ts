@@ -1,3 +1,4 @@
+import { sideFacings } from "#emoji/directions";
 import { DOUBLE_PLANT_BLOCKS, LIT_BLOCKS, TOP_ONLY_VIEWS } from "#emoji/policy";
 import type { EmojiDef } from "#emoji/types";
 import { canonicalState } from "#packs/blockstate";
@@ -11,7 +12,7 @@ import { facing } from "./shared.ts";
  * Canonical definitions (plain cubes, colored families, logs, leaves, ...) are
  * generated automatically and are not listed here.
  */
-export function familyDefs(blocks: readonly string[]): EmojiDef[] {
+export function familyDefs(blocks: readonly string[], resolver: PackResolver): EmojiDef[] {
   const defs: EmojiDef[] = [];
 
   // --- barrels --------------------------------------------------------------
@@ -111,10 +112,11 @@ export function familyDefs(blocks: readonly string[]): EmojiDef[] {
   // --- shelf mushrooms ------------------------------------------------------
   // The young directional views; `_mature` (age 1) is the primary.
   for (const block of blocks.filter(candidate => candidate === "shelf_mushroom")) {
+    const sides = sideFacings(resolver, block, { age: "0" });
     for (const [suffix, direction] of [
       ["front", "south"],
-      ["left", "west"],
-      ["right", "east"],
+      ["left", sides.left],
+      ["right", sides.right],
     ] as const) {
       defs.push({ name: `${block}_${suffix}`, kind: "block", block, state: { age: "0", facing: direction } });
     }

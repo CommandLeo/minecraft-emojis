@@ -26,7 +26,7 @@ import { hangingSignDefs } from "./variants/signs.ts";
 export function overrideEmojiDefs(resolver: PackResolver): EmojiDef[] {
   const blocks = baseBlockNames(resolver);
   return [
-    ...familyDefs(blocks),
+    ...familyDefs(blocks, resolver),
     ...campfireDefs(resolver),
     ...scaffoldingDefs(resolver),
     ...connectionDefs(resolver),

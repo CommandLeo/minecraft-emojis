@@ -26,10 +26,11 @@ const PRIMARY_RULES: readonly PrimaryRule[] = [
     matches: block => block === "amethyst_cluster" || block === "ice_crystal" || block.endsWith("_amethyst_bud"),
     suffixes: ["_up"],
   },
-  // Wall heads and banners read best on the left edge, facing right. Head
-  // names follow the mount side (`_left`); banner names follow facing (`_right`).
-  { matches: block => block.endsWith("_wall_head") || block.endsWith("_wall_skull"), suffixes: ["_left"] },
-  { matches: block => block.endsWith("_wall_banner"), suffixes: ["_right"] },
+  // Wall heads, skulls and banners read best mounted on the left edge.
+  {
+    matches: block => block.endsWith("_wall_head") || block.endsWith("_wall_skull") || block.endsWith("_wall_banner"),
+    suffixes: ["_left"],
+  },
   { matches: block => block.endsWith("copper_bulb"), suffixes: ["_off"] },
   { matches: block => block.endsWith("_chain"), suffixes: ["_horizontal"] },
   {

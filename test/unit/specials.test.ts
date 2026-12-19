@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { bannerDefs } from "#emoji/specials/banner";
 import { entityBox, entityUpFaces } from "#emoji/specials/entity-box";
 import { noteBlockDefs } from "#emoji/specials/note-block";
 
@@ -30,5 +31,17 @@ describe("entity box UVs", () => {
 describe("pack-dependent specials", () => {
   test("note block aliases need their textures", () => {
     expect(noteBlockDefs(fixturePack().resolver)).toEqual([]);
+  });
+
+  test("wall banners mount left on the left side", () => {
+    const defs = bannerDefs();
+    const xRange = (name: string) => {
+      const def = defs.find(candidate => candidate.name === name);
+      if (!def || def.kind !== "model") throw new Error(`missing ${name}`);
+      const xs = (def.model.elements ?? []).flatMap(element => [element.from[0], element.to[0]]);
+      return [Math.min(...xs), Math.max(...xs)];
+    };
+    expect(xRange("white_wall_banner_left")[1]).toBeLessThan(8);
+    expect(xRange("white_wall_banner_right")[0]).toBeGreaterThan(8);
   });
 });

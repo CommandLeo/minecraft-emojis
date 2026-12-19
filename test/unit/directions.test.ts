@@ -3,10 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { directionCandidates, directionVariants } from "#emoji/directions";
+import { directionCandidates, directionVariants, sideFacings } from "#emoji/directions";
 import { canonicalState, propertiesOf, type Blockstate } from "#packs/blockstate";
 import { PackStack, type PackInfo } from "#packs/package";
 import { PackResolver } from "#packs/resolver";
+
+import { fixturePack } from "../helpers/fixture-pack.ts";
 
 function candidates(block: string, variants: Blockstate["variants"]): ReturnType<typeof directionCandidates> {
   const blockstate: Blockstate = { variants };
@@ -15,6 +17,17 @@ function candidates(block: string, variants: Blockstate["variants"]): ReturnType
 
 function statesFor(block: string, variants: Blockstate["variants"]): Record<string, Record<string, string>> {
   return Object.fromEntries(candidates(block, variants).map(candidate => [candidate.suffix, candidate.state]));
+}
+
+function facingVariants(model: string, wallSign: boolean) {
+  return {
+    variants: {
+      "facing=east": { model, y: wallSign ? 270 : 90 },
+      "facing=north": { model, y: wallSign ? 180 : 0 },
+      "facing=south": { model, y: wallSign ? 0 : 180 },
+      "facing=west": { model, y: wallSign ? 90 : 270 },
+    },
+  };
 }
 
 const horizontal = {
@@ -172,16 +185,6 @@ describe("directional states", () => {
     expect(Object.keys(statesFor("exposed_lightning_rod", vertical))).toEqual(["up", "right", "down", "left"]);
   });
 
-  test("wall torches mirror their side views", () => {
-    for (const block of ["wall_torch", "soul_wall_torch", "copper_wall_torch"]) {
-      const states = statesFor(block, { ...horizontal });
-      expect(Object.keys(states), block).toEqual(["left", "right", "front"]);
-      expect(states.left?.facing, block).toBe("east");
-      expect(states.right?.facing, block).toBe("west");
-      expect(states.front?.facing, block).toBe("south");
-    }
-  });
-
   test("symmetric side textures use side instead of left and right", () => {
     const states = statesFor("beehive", { ...horizontal });
     expect(Object.keys(states)).toEqual(["side", "front"]);
@@ -227,6 +230,109 @@ describe("directional states", () => {
 });
 
 describe("direction variants", () => {
+  test("attached side models swap left and right by rendered side", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "minecraft-emojis-directions-"));
+    try {
+      const write = (relative: string, data: string | Buffer) => {
+        const file = path.join(root, relative);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, data);
+      };
+      write("pack.mcmeta", "{}");
+      const fixtureTexture = path.join(fixturePack().root, "assets/minecraft/textures/block/test.png");
+      write("assets/minecraft/textures/block/test.png", fs.readFileSync(fixtureTexture));
+      write(
+        "assets/minecraft/models/block/test_attached.json",
+        JSON.stringify({
+          textures: { all: "block/test" },
+          elements: [
+            {
+              from: [0, 4, 0],
+              to: [16, 12, 2],
+              faces: {
+                north: { texture: "#all" },
+                south: { texture: "#all" },
+                east: { texture: "#all" },
+                west: { texture: "#all" },
+                up: { texture: "#all" },
+                down: { texture: "#all" },
+              },
+            },
+          ],
+        }),
+      );
+      write(
+        "assets/minecraft/models/block/test_centered.json",
+        JSON.stringify({
+          textures: { all: "block/test" },
+          elements: [
+            {
+              from: [0, 0, 0],
+              to: [16, 16, 16],
+              faces: {
+                north: { texture: "#all" },
+                south: { texture: "#all" },
+                east: { texture: "#all" },
+                west: { texture: "#all" },
+                up: { texture: "#all" },
+                down: { texture: "#all" },
+              },
+            },
+          ],
+        }),
+      );
+      write(
+        "assets/minecraft/blockstates/test_attached.json",
+        JSON.stringify(facingVariants("minecraft:block/test_attached", true)),
+      );
+      write(
+        "assets/minecraft/blockstates/test_centered.json",
+        JSON.stringify(facingVariants("minecraft:block/test_centered", false)),
+      );
+      write(
+        "assets/minecraft/blockstates/test_partial.json",
+        JSON.stringify({
+          variants: {
+            "facing=east,powered=false": { model: "minecraft:block/test_centered" },
+            "facing=north,powered=true": { model: "minecraft:block/test_centered" },
+            "facing=south,powered=false": { model: "minecraft:block/test_centered" },
+            "facing=west,powered=true": { model: "minecraft:block/test_centered" },
+          },
+        }),
+      );
+
+      const pack: PackInfo = { name: "sides", path: root, source: "test", base: true, disable: [] };
+      const resolver = new PackResolver(new PackStack([pack]));
+      expect(sideFacings(resolver, "test_attached", {})).toEqual({ left: "east", right: "west" });
+      expect(sideFacings(resolver, "test_centered", {})).toEqual({ left: "west", right: "east" });
+
+      const bases = [
+        { name: "test_attached", kind: "block" as const, block: "test_attached" },
+        { name: "test_centered", kind: "block" as const, block: "test_centered" },
+      ];
+      const defs = directionVariants(bases, resolver, []);
+      const facingOf = (name: string) => defs.find(def => def.name === name)?.state?.facing;
+      expect(facingOf("test_attached_left")).toBe("east");
+      expect(facingOf("test_attached_right")).toBe("west");
+      expect(facingOf("test_centered_left")).toBe("west");
+      expect(facingOf("test_centered_right")).toBe("east");
+
+      expect(sideFacings(resolver, "test_partial", { powered: "false" })).toEqual({
+        left: "west",
+        right: "east",
+      });
+      const partial = directionVariants(
+        [{ name: "test_partial", kind: "block" as const, block: "test_partial" }],
+        resolver,
+        [],
+      );
+      expect(partial.some(def => def.name === "test_partial_left")).toBe(false);
+      expect(partial.some(def => def.name === "test_partial_right")).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("a variant whose model is missing is skipped", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "minecraft-emojis-directions-"));
     try {

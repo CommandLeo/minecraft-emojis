@@ -92,6 +92,11 @@ testIf("the registry is one emoji set", async () => {
     "black_wall_banner_right",
     "cauldron",
     "water_cauldron",
+    "amethyst_cluster_left",
+    "ice_crystal_left",
+    "oak_wall_sign_left",
+    "oak_shelf_left",
+    "shelf_mushroom_left",
     "oak_hanging_sign_front",
     "oak_hanging_sign_side",
     "oak_wall_hanging_sign_side",
@@ -135,6 +140,7 @@ testIf("the registry is one emoji set", async () => {
     "brain_coral_wall_fan_right",
     "bell_left",
     "bell_right",
+    "tripwire_hook_left",
     "hopper_front",
     "redstone_dust_off",
     "redstone_dust_on",
@@ -253,8 +259,9 @@ testIf("the primary emoji map holds one emoji per block", async () => {
     ["piston_head", "piston_head_right"],
     ["skeleton_wall_skull", "skeleton_wall_skull_left"],
     ["creeper_wall_head", "creeper_wall_head_left"],
-    ["white_wall_banner", "white_wall_banner_right"],
+    ["white_wall_banner", "white_wall_banner_left"],
     ["torch", "torch"],
+    ["tripwire_hook", "tripwire_hook_left"],
     ["wall_torch", "wall_torch_left"],
     ["soul_torch", "soul_torch"],
     ["soul_wall_torch", "soul_wall_torch_left"],
@@ -266,6 +273,19 @@ testIf("the primary emoji map holds one emoji per block", async () => {
     expect(registry.primaryEmoji(block), block).toBe(name);
   }
   expect(registry.primaryEmoji("air")).toBeUndefined();
+  for (const name of [
+    "wall_torch_left",
+    "tripwire_hook_left",
+    "amethyst_cluster_left",
+    "large_amethyst_bud_left",
+    "ice_crystal_left",
+    "oak_wall_sign_left",
+    "oak_shelf_left",
+    "shelf_mushroom_left",
+  ]) {
+    const def = registry.get(name);
+    expect(def?.kind === "block" && def.state?.facing, name).toBe("east");
+  }
   for (const name of registry.primaryEmojis.values()) expect(registry.get(name), name).toBeDefined();
   const defs = registry.primaryDefs();
   expect(defs).toHaveLength(new Set(registry.primaryEmojis.values()).size);

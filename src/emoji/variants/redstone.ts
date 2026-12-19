@@ -18,14 +18,15 @@ export function redstoneDefs(blocks: readonly string[]): EmojiDef[] {
 
   // --- observer -------------------------------------------------------------
   // front = the block's face toward the camera; up/down are viewed from the
-  // east so the rotated side texture reads correctly.
+  // east so the rotated side texture reads correctly. The side arrows point
+  // opposite `facing`, so horizontal and vertical side names follow the arrow.
   const observerViews = [
     ["front", "south", "south"],
     ["back", "north", "south"],
-    ["up", "up", "east"],
-    ["down", "down", "east"],
-    ["left", "west", "south"],
-    ["right", "east", "south"],
+    ["up", "down", "east"],
+    ["down", "up", "east"],
+    ["left", "east", "south"],
+    ["right", "west", "south"],
   ] as const;
   for (const [name, direction, view] of observerViews) {
     defs.push({
@@ -38,12 +39,26 @@ export function redstoneDefs(blocks: readonly string[]): EmojiDef[] {
   }
 
   // --- pistons --------------------------------------------------------------
+  // The side texture's front strip renders on the opposite edge from `facing`,
+  // so the unextended side emojis name the side where the platform appears.
   for (const piston of ["piston", "sticky_piston"] as const) {
     defs.push(facing(`${piston}_front`, piston, "south", { extended: "false" }));
     defs.push(facing(`${piston}_up`, piston, "up", { extended: "false" }));
-    defs.push(facing(`${piston}_left`, piston, "west", { extended: "false" }));
-    defs.push(facing(`${piston}_right`, piston, "east", { extended: "false" }));
+    defs.push(facing(`${piston}_left`, piston, "east", { extended: "false" }));
+    defs.push(facing(`${piston}_right`, piston, "west", { extended: "false" }));
     defs.push(facing(`${piston}_down`, piston, "down", { extended: "false" }));
+  }
+
+  // --- command blocks -------------------------------------------------------
+  // The side texture points opposite `facing`, so horizontal side names follow
+  // the visible pattern.
+  for (const block of ["command_block", "repeating_command_block", "chain_command_block"] as const) {
+    if (!blocks.includes(block)) continue;
+    defs.push(facing(`${block}_front`, block, "south", { conditional: "false" }));
+    defs.push(facing(`${block}_up`, block, "up", { conditional: "false" }));
+    defs.push(facing(`${block}_left`, block, "east", { conditional: "false" }));
+    defs.push(facing(`${block}_right`, block, "west", { conditional: "false" }));
+    defs.push(facing(`${block}_down`, block, "down", { conditional: "false" }));
   }
 
   // --- dropper & dispenser --------------------------------------------------

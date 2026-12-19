@@ -1,12 +1,11 @@
-import { canonicalState, propertiesOf } from "#packs/blockstate";
+import { canonicalState, propertiesOf, stateKey } from "#packs/blockstate";
 import { ModelNotFoundError } from "#packs/model";
 import type { PackResolver } from "#packs/resolver";
-import { projectParts } from "#render/project";
+import { projectParts, type Projection } from "#render/project";
 
 import {
   FRONT_ONLY_BLOCKS,
   FRONT_ONLY_SUFFIXES,
-  MIRRORED_SIDE_BLOCKS,
   NO_DIRECTION_BLOCKS,
   NO_DIRECTION_SUFFIXES,
   SIDE_SYMMETRIC_BLOCKS,
@@ -126,7 +125,6 @@ export function directionCandidates(
 
   const sideSymmetric = SIDE_SYMMETRIC_BLOCKS.has(block);
   const vertical = allows(properties, "facing", "up") || allows(properties, "facing", "down");
-  const mirrored = MIRRORED_SIDE_BLOCKS.has(block);
   const directions: Array<[suffix: string, facing: string]> = vertical
     ? sideSymmetric
       ? [
@@ -148,8 +146,8 @@ export function directionCandidates(
           ["front", "south"],
         ]
       : [
-          ["left", mirrored ? "east" : "west"],
-          ["right", mirrored ? "west" : "east"],
+          ["left", "west"],
+          ["right", "east"],
           ["front", "south"],
         ];
 
@@ -195,20 +193,71 @@ export function explicitModelKeys(resolver: PackResolver, overrides: readonly Em
   return keys;
 }
 
-/** A variant that cannot render from its locked view is not an emoji. */
-function renders(resolver: PackResolver, def: BlockDef): boolean {
-  try {
-    const parts = blockParts(def, resolver);
-    const getTexture = (ref: string, tint: [number, number, number] | null) =>
-      tint ? resolver.tintedTexture(ref, tint) : resolver.texture(ref);
-    const visible = (view: BlockDef["view"]) =>
-      !isEmpty(projectParts(parts, getTexture, { size: 32, view: view ?? "south" }));
-    if (visible(def.view)) return true;
-    return Boolean(def.fallback && visible("top"));
-  } catch (error) {
-    if (error instanceof ModelNotFoundError) return false;
-    throw error;
+const SIDE_SIZE = 32;
+/** Minimum centroid shift (px at 32) before a side view counts as attached. */
+const SIDE_SHIFT = 2.5;
+
+function projectionAt(
+  resolver: PackResolver,
+  block: string,
+  state: Record<string, string>,
+  view: BlockDef["view"] = "south",
+  cache?: Map<string, Projection | null>,
+): Projection | null {
+  const safeView = view ?? "south";
+  const key = `${block}|${safeView}|${stateKey(state)}`;
+  if (cache?.has(key)) return cache.get(key) ?? null;
+  let projection: Projection | null = null;
+  if (resolver.pick(block, state).length > 0) {
+    try {
+      const def: BlockDef = { name: block, kind: "block", block, state, view: safeView };
+      const parts = blockParts(def, resolver);
+      const getTexture = (ref: string, tint: [number, number, number] | null) =>
+        tint ? resolver.tintedTexture(ref, tint) : resolver.texture(ref);
+      projection = projectParts(parts, getTexture, { size: SIDE_SIZE, view: safeView });
+    } catch (error) {
+      if (!(error instanceof ModelNotFoundError)) throw error;
+    }
   }
+  cache?.set(key, projection);
+  return projection;
+}
+
+function horizontalOffset(projection: Projection): number | null {
+  let weight = 0;
+  let moment = 0;
+  for (let y = 0; y < SIDE_SIZE; y++) {
+    for (let x = 0; x < SIDE_SIZE; x++) {
+      const alpha = projection.data[(y * SIDE_SIZE + x) * 4 + 3] ?? 0;
+      if (alpha <= 0) continue;
+      weight += alpha;
+      moment += alpha * x;
+    }
+  }
+  return weight > 0 ? moment / weight - (SIDE_SIZE - 1) / 2 : null;
+}
+
+/**
+ * Horizontal facing normally names the way the block points. Models attached to
+ * a wall place their body on the opposite side, so use the rendered silhouettes
+ * to decide which facing belongs under `_left` and `_right`.
+ */
+export function sideFacings(
+  resolver: PackResolver,
+  block: string,
+  state: Record<string, string>,
+  cache?: Map<string, Projection | null>,
+): { left: "east" | "west"; right: "east" | "west" } {
+  const offset = (facing: "east" | "west") => {
+    const projection = projectionAt(resolver, block, { ...state, facing }, "south", cache);
+    return projection ? horizontalOffset(projection) : null;
+  };
+  const east = offset("east");
+  const west = offset("west");
+  if (east !== null && west !== null && east <= -SIDE_SHIFT && west >= SIDE_SHIFT) {
+    return { left: "east", right: "west" };
+  }
+  return { left: "west", right: "east" };
 }
 
 /**
@@ -231,16 +280,29 @@ export function directionVariants(
     if (!blockstate) continue;
     const properties = propertiesOf(blockstate);
     const canonical = base.state ?? canonicalState(blockstate);
+    const candidates = directionCandidates(base.block, properties, canonical);
+    const projections = new Map<string, Projection | null>();
+    const left = candidates.find(candidate => candidate.suffix === "left");
+    const right = candidates.find(candidate => candidate.suffix === "right");
+    if (left?.state.facing === "west" && right?.state.facing === "east") {
+      const state = { ...left.state };
+      delete state.facing;
+      if (sideFacings(resolver, base.block, state, projections).left === "east") {
+        left.state = { ...left.state, facing: "east" };
+        right.state = { ...right.state, facing: "west" };
+      }
+    }
 
-    for (const candidate of directionCandidates(base.block, properties, canonical)) {
+    for (const candidate of candidates) {
       const name = `${base.name}_${candidate.suffix}`;
       if (overrideNames.has(name)) continue;
       const key = modelKey(resolver, base.block, candidate.state);
       if (!key) continue;
       const globalKey = `${base.block}|${key}`;
       if (overrideModels.has(globalKey) || seen.has(globalKey)) continue;
+      const projection = projectionAt(resolver, base.block, candidate.state, base.view, projections);
+      if (!projection || isEmpty(projection)) continue;
       const def: BlockDef = { ...base, name, state: candidate.state, fallback: false };
-      if (!renders(resolver, def)) continue;
       seen.add(globalKey);
       result.push(def);
     }

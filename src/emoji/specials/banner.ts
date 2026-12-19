@@ -56,7 +56,7 @@ const ROTATIONS: Record<"front" | "left" | "right", Placement> = {
       return dirFromVector([x, -y, -z]);
     },
   },
-  // Facing west (`_left`): the mount sits on the right edge.
+  // Facing west: standing `_left`, while a wall banner's mount sits on the right edge.
   left: {
     point: ([x, y, z]: Vec3, shiftY: number): Vec3 => [8 + S * z, -S * y + shiftY, 8 + S * x],
     localDir: (dir: Dir): Dir => {
@@ -64,7 +64,7 @@ const ROTATIONS: Record<"front" | "left" | "right", Placement> = {
       return dirFromVector([z, -y, x]);
     },
   },
-  // Facing east (`_right`): the mount sits on the left edge.
+  // Facing east: standing `_right`, while a wall banner's mount sits on the left edge.
   right: {
     point: ([x, y, z]: Vec3, shiftY: number): Vec3 => [8 - S * z, -S * y + shiftY, 8 - S * x],
     localDir: (dir: Dir): Dir => {
@@ -137,14 +137,14 @@ export function bannerDefs(): EmojiDef[] {
     defs.push({
       name: `${color}_wall_banner_left`,
       kind: "model",
-      model: bannerModel(WALL_BOXES, "left", WALL_SHIFT),
+      model: bannerModel(WALL_BOXES, "right", WALL_SHIFT),
       tints,
       covers: [`${color}_wall_banner`],
     });
     defs.push({
       name: `${color}_wall_banner_right`,
       kind: "model",
-      model: bannerModel(WALL_BOXES, "right", WALL_SHIFT),
+      model: bannerModel(WALL_BOXES, "left", WALL_SHIFT),
       tints,
       covers: [`${color}_wall_banner`],
     });

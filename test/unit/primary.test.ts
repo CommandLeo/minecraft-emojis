@@ -69,7 +69,7 @@ describe("primary emoji selection", () => {
     );
   });
 
-  test("wall torches use the left view", () => {
+  test("wall torches and tripwire hooks use the left view", () => {
     expect(pick("wall_torch", ["wall_torch_front", "wall_torch_left"])).toBe("wall_torch_left");
     expect(pick("soul_wall_torch", ["soul_wall_torch_front", "soul_wall_torch_left"])).toBe("soul_wall_torch_left");
     expect(pick("copper_wall_torch", ["copper_wall_torch_front", "copper_wall_torch_left"])).toBe(
@@ -77,6 +77,9 @@ describe("primary emoji selection", () => {
     );
     expect(pick("redstone_wall_torch", ["redstone_torch_wall_front", "redstone_torch_wall_left"])).toBe(
       "redstone_torch_wall_left",
+    );
+    expect(pick("tripwire_hook", ["tripwire_hook_front", "tripwire_hook_left", "tripwire_hook_right"])).toBe(
+      "tripwire_hook_left",
     );
     expect(pick("torch", ["torch", "wall_torch_left"])).toBe("torch");
   });
@@ -94,13 +97,13 @@ describe("primary emoji selection", () => {
     ).toBe("skeleton_wall_skull_left");
   });
 
-  test("wall heads and banners use the left-side mount facing right", () => {
+  test("wall heads and banners use the left-side mount", () => {
     expect(
       pick("creeper_wall_head", ["creeper_wall_head_front", "creeper_wall_head_left", "creeper_wall_head_right"]),
     ).toBe("creeper_wall_head_left");
     expect(
       pick("white_wall_banner", ["white_wall_banner_front", "white_wall_banner_left", "white_wall_banner_right"]),
-    ).toBe("white_wall_banner_right");
+    ).toBe("white_wall_banner_left");
   });
 
   test("covers maps a block to a differently named emoji", () => {
