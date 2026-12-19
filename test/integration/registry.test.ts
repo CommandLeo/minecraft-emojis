@@ -123,6 +123,8 @@ testIf("the registry is one emoji set", async () => {
     "exposed_lightning_rod_up",
     "big_dripleaf_front",
     "big_dripleaf_stem_front",
+    "calibrated_sculk_sensor_front",
+    "small_dripleaf_front",
     "oak_log",
     "oak_log_top",
     "stripped_oak_log_top",
@@ -204,6 +206,10 @@ testIf("the registry is one emoji set", async () => {
     "big_dripleaf_right",
     "big_dripleaf_stem_left",
     "big_dripleaf_stem_right",
+    "calibrated_sculk_sensor_left",
+    "calibrated_sculk_sensor_right",
+    "small_dripleaf_left",
+    "small_dripleaf_right",
   ]) {
     expect(registry.get(name), name).toBeUndefined();
   }

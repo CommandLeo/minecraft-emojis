@@ -26,7 +26,15 @@ function matchesBlock(block: string, patterns: readonly string[]): boolean {
 }
 
 /** Blocks whose side views are hard to read; only the front view is generated. */
-const FRONT_ONLY = ["big_dripleaf", "big_dripleaf_stem", "stonecutter", "*_fence_gate", "*_hanging_sign"];
+const FRONT_ONLY = [
+  "big_dripleaf",
+  "big_dripleaf_stem",
+  "calibrated_sculk_sensor",
+  "small_dripleaf",
+  "stonecutter",
+  "*_fence_gate",
+  "*_hanging_sign",
+];
 
 /** Rods read end-on from the front; the side and vertical views carry the shape. */
 const NO_FRONT = ["end_rod", "lightning_rod", "*_lightning_rod"];

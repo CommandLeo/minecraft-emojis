@@ -14,7 +14,7 @@ Any block with a `facing` or `face` property gets `<block>_<direction>` variants
 
 Blocks with identical left and right side textures get a single `side` instead of separate `left` and `right` emojis: beehive, bee nest, barrel, furnace, blast furnace, smoker, carved pumpkin, jack o'lantern and campfires.
 
-Fence gates get only their front view: `<wood>_fence_gate_front` closed and `<wood>_fence_gate_open` open. Their side views are hard to read. Big dripleaf and its stem also get only their front view. End rods and lightning rods skip the end-on `_front` view.
+Fence gates get only their front view: `<wood>_fence_gate_front` closed and `<wood>_fence_gate_open` open. Their side views are hard to read. Big and small dripleaf, the big dripleaf stem, and calibrated sculk sensors also get only their front view. End rods and lightning rods skip the end-on `_front` view.
 
 ## Family names
 

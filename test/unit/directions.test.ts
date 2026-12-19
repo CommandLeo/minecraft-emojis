@@ -174,6 +174,13 @@ describe("directional states", () => {
 
     const stem = statesFor("big_dripleaf_stem", { ...horizontal });
     expect(Object.keys(stem)).toEqual(["front"]);
+
+    const sensor = statesFor("calibrated_sculk_sensor", { ...horizontal });
+    expect(Object.keys(sensor)).toEqual(["front"]);
+    expect(sensor.front?.facing).toBe("south");
+
+    const small = statesFor("small_dripleaf", { ...horizontal });
+    expect(Object.keys(small)).toEqual(["front"]);
   });
 
   test("rods skip the end-on front view", () => {
