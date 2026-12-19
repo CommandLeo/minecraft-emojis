@@ -19,7 +19,7 @@ export {
   DEFAULT_SIZE,
   DYE_COLORS,
 } from "#core/config";
-export type { DyeColor, PackSpec } from "#core/config";
+export type { DyeColor, InlinePackSource, PackSpec } from "#core/config";
 export { buildInventoryIcons } from "#inventory/icons";
 export { renderInventoryIcon } from "#inventory/render";
 export {

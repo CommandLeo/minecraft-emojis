@@ -12,6 +12,7 @@ import {
   type LogMode,
 } from "#core/log";
 
+import { inlinePackFiles } from "./inline.ts";
 import { ensureModrinthPack } from "./modrinth.ts";
 import { PackStack, dirPackFiles, findPackRoot, readPackMeta, type PackInfo } from "./package.ts";
 import { ensureVanilla, resolveMcVersionInfo } from "./vanilla.ts";
@@ -151,6 +152,18 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
           base: spec.base ?? true,
           disable: spec.disable ?? [],
           ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
+        };
+      } else if (spec.source.kind === "inline") {
+        pack = {
+          name: spec.name,
+          path: `inline:${spec.name}`,
+          files: inlinePackFiles(spec.source),
+          source: "inline",
+          base: spec.base ?? false,
+          disable: spec.disable ?? [],
+          ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
+          format: spec.source.meta?.pack_format,
+          description: spec.source.meta?.description,
         };
       } else {
         pack = await ensureModrinthPack(

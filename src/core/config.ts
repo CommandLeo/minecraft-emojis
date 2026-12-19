@@ -1,3 +1,5 @@
+import type { PackMeta } from "#packs/package";
+
 import pkg from "../../package.json" with { type: "json" };
 
 export const APP_VERSION = pkg.version;
@@ -47,9 +49,20 @@ export const COPPER_VARIANTS = [
   ...OXIDATION_VARIANTS.map(variant => ({ ...variant, prefix: `waxed_${variant.prefix}` })),
 ];
 
+export interface InlinePackSource {
+  kind: "inline";
+  /** File contents keyed by path relative to `assets/minecraft/`. */
+  files: Readonly<Record<string, string | Uint8Array>>;
+  meta?: PackMeta;
+}
+
 export interface PackSpec {
   name: string;
-  source: { kind: "vanilla" } | { kind: "modrinth"; project: string; version?: string } | { kind: "dir"; path: string };
+  source:
+    | { kind: "vanilla" }
+    | { kind: "modrinth"; project: string; version?: string }
+    | { kind: "dir"; path: string }
+    | InlinePackSource;
   /** The pack whose blockstates define the block list. Exactly one pack should be the base. */
   base?: boolean;
   /** Asset paths or globs relative to `assets/minecraft/` that are ignored in this pack. */
