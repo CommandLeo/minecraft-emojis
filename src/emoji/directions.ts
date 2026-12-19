@@ -4,11 +4,9 @@ import type { PackResolver } from "#packs/resolver";
 import { projectParts, type Projection } from "#render/project";
 
 import {
-  FRONT_ONLY_BLOCKS,
-  FRONT_ONLY_SUFFIXES,
-  NO_DIRECTION_BLOCKS,
-  NO_DIRECTION_SUFFIXES,
   SIDE_SYMMETRIC_BLOCKS,
+  isFrontOnlyBlock,
+  isNoDirectionBlock,
   isNoFrontBlock,
   isTopOnlyBlock,
 } from "./policy.ts";
@@ -25,14 +23,6 @@ function allows(properties: Map<string, Set<string>>, key: string, value: string
   return properties.get(key)?.has(value) ?? false;
 }
 
-function isFrontOnly(block: string): boolean {
-  return FRONT_ONLY_BLOCKS.has(block) || FRONT_ONLY_SUFFIXES.some(suffix => block.endsWith(suffix));
-}
-
-function hasNoDirections(block: string): boolean {
-  return NO_DIRECTION_BLOCKS.has(block) || NO_DIRECTION_SUFFIXES.some(suffix => block.endsWith(suffix));
-}
-
 /**
  * Direction states for a block. The suffix vocabulary follows what the block
  * shows: face-mounted blocks use top/bottom, pointing blocks use up/down, and
@@ -46,7 +36,7 @@ export function directionCandidates(
   const base = { ...canonical };
   const candidates: DirectionCandidate[] = [];
 
-  if (hasNoDirections(block) || isTopOnlyBlock(block)) return candidates;
+  if (isNoDirectionBlock(block) || isTopOnlyBlock(block)) return candidates;
 
   // Buttons, levers and grindstones are mounted on a face.
   if (properties.has("face")) {
@@ -153,7 +143,7 @@ export function directionCandidates(
 
   const stairs = block.endsWith("_stairs");
   const noFront = isNoFrontBlock(block);
-  const usable = isFrontOnly(block)
+  const usable = isFrontOnlyBlock(block)
     ? directions.filter(([suffix]) => suffix === "front")
     : noFront
       ? directions.filter(([suffix]) => suffix !== "front")
