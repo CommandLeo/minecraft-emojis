@@ -90,6 +90,8 @@ testIf("the registry is one emoji set", async () => {
     "white_wall_banner_front",
     "red_wall_banner_left",
     "black_wall_banner_right",
+    "cauldron",
+    "water_cauldron",
     "oak_hanging_sign_front",
     "oak_hanging_sign_side",
     "oak_wall_hanging_sign_side",
@@ -158,6 +160,8 @@ testIf("the registry is one emoji set", async () => {
     expect(registry.get(name), name).toBeDefined();
   }
   for (const name of [
+    "cauldron_empty",
+    "cauldron_level1",
     "stonecutter_left",
     "stonecutter_right",
     "anvil_left",
@@ -211,6 +215,8 @@ testIf("the primary emoji map holds one emoji per block", async () => {
   expect(registry.primaryEmojis.size).toBeGreaterThan(1_100);
   for (const [block, name] of [
     ["observer", "observer_front"],
+    ["cauldron", "cauldron"],
+    ["water_cauldron", "water_cauldron"],
     ["red_bed", "red_bed_head"],
     ["oak_stairs", "oak_stairs_bottom_left"],
     ["oak_slab", "oak_slab_bottom"],

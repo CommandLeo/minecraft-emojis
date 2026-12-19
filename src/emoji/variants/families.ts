@@ -60,9 +60,9 @@ export function familyDefs(blocks: readonly string[]): EmojiDef[] {
   }
 
   // --- cauldron & composter -------------------------------------------------
-  defs.push({ name: "cauldron_empty", kind: "block", block: "cauldron" });
+  defs.push({ name: "cauldron", kind: "block", block: "cauldron" });
   defs.push({
-    name: "cauldron_level1",
+    name: "water_cauldron",
     kind: "block",
     block: "water_cauldron",
     state: { level: "1" },

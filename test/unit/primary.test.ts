@@ -14,6 +14,7 @@ function pick(block: string, names: string[]): string | undefined {
 describe("primary emoji selection", () => {
   test("the plain block name wins over its views", () => {
     expect(pick("campfire", ["campfire", "campfire_front"])).toBe("campfire");
+    expect(pick("cauldron", ["water_cauldron", "cauldron"])).toBe("cauldron");
   });
 
   test("front is the fallback for directional blocks", () => {
@@ -37,7 +38,7 @@ describe("primary emoji selection", () => {
       "powered_rail_straight_off_top",
     );
     expect(pick("rail", ["rail_straight", "rail_straight_top"])).toBe("rail_straight_top");
-    expect(pick("cauldron", ["cauldron_level1", "cauldron_empty"])).toBe("cauldron_empty");
+    expect(pick("composter", ["composter_level1", "composter_empty"])).toBe("composter_empty");
     expect(pick("sweet_berry_bush", ["sweet_berry_bush", "sweet_berry_bush_mature"])).toBe("sweet_berry_bush_mature");
     expect(pick("cocoa", ["cocoa_1_front", "cocoa_2_front"])).toBe("cocoa_2_front");
     expect(pick("candle", ["candle_1", "candle_4"])).toBe("candle_4");

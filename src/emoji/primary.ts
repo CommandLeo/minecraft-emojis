@@ -36,7 +36,7 @@ const PRIMARY_RULES: readonly PrimaryRule[] = [
     matches: isRailBlock,
     suffixes: ["_straight_off_top", "_straight_top", "_straight_off", "_straight"],
   },
-  { matches: block => block === "cauldron" || block === "composter", suffixes: ["_empty"] },
+  { matches: block => block === "composter", suffixes: ["_empty"] },
   { matches: block => block === "cocoa", suffixes: ["_2_front"] },
   { matches: block => block === "candle" || block.endsWith("_candle"), suffixes: ["_4"] },
   { matches: block => DOUBLE_PLANT_BLOCKS.has(block), suffixes: ["_top"] },
