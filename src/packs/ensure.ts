@@ -1,5 +1,5 @@
 import { Cache, temporaryCache, userCacheDir } from "#core/cache";
-import { DEFAULT_MC_VERSION, DEFAULT_PACKS, type PackSpec } from "#core/config";
+import { DEFAULT_MC_VERSION, DEFAULT_RESOURCE_PACKS, type PackSpec } from "#core/config";
 import {
   configureLog,
   configureLogFromOptions,
@@ -26,8 +26,10 @@ export interface PackOverrides {
   versions?: Record<string, string>;
   /** Extra disabled asset paths, keyed by pack name. */
   disable?: Array<{ pack: string; path: string }>;
-  /** Local pack directories, prepended to the stack. */
-  dirs?: Array<{ name: string; path: string }>;
+  /** Extra enabled asset paths, keyed by pack name. */
+  enable?: Array<{ pack: string; path: string }>;
+  /** Resource pack specs replacing the defaults; vanilla is always appended as the base pack. */
+  packs?: readonly PackSpec[];
   /** Re-resolve Modrinth versions against the API instead of reusing the cache. */
   refreshPacks?: boolean;
   /** Log mode; direct library calls default to `"off"`. */
@@ -47,12 +49,17 @@ export interface PackSetup {
   dispose(): void;
 }
 
-function cloneSpecs(): PackSpec[] {
-  return DEFAULT_PACKS.map(spec => ({
+function cloneSpecs(specs: readonly PackSpec[]): PackSpec[] {
+  return specs.map(spec => ({
     ...spec,
     source: { ...spec.source },
     disable: [...(spec.disable ?? [])],
+    ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
   }));
+}
+
+function vanillaPack(): PackSpec {
+  return { name: "vanilla", source: { kind: "vanilla" }, base: true };
 }
 
 function localPack(spec: PackSpec & { source: { kind: "dir"; path: string } }): PackInfo {
@@ -65,6 +72,7 @@ function localPack(spec: PackSpec & { source: { kind: "dir"; path: string } }): 
     source: "dir",
     base: spec.base ?? false,
     disable: spec.disable ?? [],
+    ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
     format: meta?.pack_format,
     description: meta?.description,
   };
@@ -79,8 +87,14 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
     configureLogFromOptions({ log: overrides.log, silent: overrides.silent, json: overrides.json });
     const skipped = new Set(overrides.skip ?? []);
 
-    let specs = cloneSpecs();
-    if (skipped.has(specs.find(spec => spec.base)?.name ?? "vanilla")) {
+    let specs = cloneSpecs(overrides.packs ?? DEFAULT_RESOURCE_PACKS);
+    specs.push(vanillaPack());
+    const names = new Set<string>();
+    for (const spec of specs) {
+      if (names.has(spec.name)) throw new Error(`duplicate pack name '${spec.name}'`);
+      names.add(spec.name);
+    }
+    if (skipped.has("vanilla") || specs.some(spec => spec.base && skipped.has(spec.name))) {
       throw new Error("cannot skip the base pack; it defines the block list");
     }
 
@@ -88,13 +102,6 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
       const version = overrides.versions?.[spec.name];
       if (version && spec.source.kind === "modrinth") spec.source.version = version;
     }
-
-    const localSpecs: PackSpec[] = (overrides.dirs ?? []).map(dir => ({
-      name: dir.name,
-      source: { kind: "dir", path: dir.path },
-      disable: [],
-    }));
-    specs = [...localSpecs, ...specs];
 
     const known = new Set(specs.map(spec => spec.name));
     for (const name of skipped) {
@@ -110,18 +117,23 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
         printWarning(`--disable: no pack named '${extra.pack}'`);
       }
     }
+    for (const extra of overrides.enable ?? []) {
+      for (const spec of specs) {
+        if (spec.name === extra.pack) (spec.enable ??= []).push(extra.path);
+      }
+      if (!specs.some(spec => spec.name === extra.pack)) {
+        printWarning(`--enable: no pack named '${extra.pack}'`);
+      }
+    }
     for (const name of Object.keys(overrides.versions ?? {})) {
       const spec = specs.find(candidate => candidate.name === name);
-      if (!spec) printWarning(`--pack-version: no pack named '${name}'`);
+      if (!spec) printWarning(`pack version: no pack named '${name}'`);
       else if (spec.source.kind !== "modrinth") {
-        printWarning(`--pack-version: '${name}' is not a Modrinth pack; ignored`);
+        printWarning(`pack version: '${name}' is not a Modrinth pack; ignored`);
       }
     }
 
-    const hasVanilla = specs.some(spec => spec.source.kind === "vanilla");
-    const resolved = hasVanilla
-      ? await resolveMcVersionInfo(overrides.mcVersion ?? DEFAULT_MC_VERSION, cache)
-      : { id: overrides.mcVersion ?? DEFAULT_MC_VERSION, fallbacks: [] };
+    const resolved = await resolveMcVersionInfo(overrides.mcVersion ?? DEFAULT_MC_VERSION, cache);
     const mcVersion = resolved.id;
 
     printSection("Resource packs");
@@ -138,12 +150,14 @@ export async function ensurePacks(overrides: PackOverrides = {}): Promise<PackSe
           name: spec.name,
           base: spec.base ?? true,
           disable: spec.disable ?? [],
+          ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
         };
       } else {
         pack = await ensureModrinthPack(
           {
             name: spec.name,
             disable: spec.disable,
+            enable: spec.enable,
             project: spec.source.project,
             version: spec.source.version,
           },

@@ -33,6 +33,7 @@ export function registerListPacks(program: Command): void {
           format: pack.format,
           description: pack.description,
           disable: pack.disable,
+          enable: pack.enable,
         })),
       };
 
@@ -46,6 +47,7 @@ export function registerListPacks(program: Command): void {
       for (const pack of setup.packs) {
         printStep(pack.name, `${pack.version ?? "local"} · ${pack.source}`);
         printDetail(pack.path);
+        if (pack.enable !== undefined) printDetail(`allowed: ${pack.enable.join(", ") || "(none)"}`);
         if (pack.disable.length > 0) printDetail(`disabled: ${pack.disable.join(", ")}`);
       }
       printStep("total", formatDuration(Date.now() - started));

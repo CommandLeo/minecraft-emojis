@@ -24,10 +24,11 @@ The default follows the newest full release. `release` is the same, `snapshot` f
 -v, --minecraft-version <version>  Minecraft version (default: latest; release, snapshot or an id)
 -c, --cache-dir <path>            Cache directory (default: the system cache directory)
     --no-cache                    Download into a temporary cache, removed on exit
-    --pack-version <name=version> Pin a Modrinth pack version (repeatable)
+    --pack <name=source>          Add a pack: modrinth:project[@version] or dir:path (repeatable)
     --skip-pack <name>            Leave out a pack (repeatable)
     --disable <pack:path>         Disable an asset path or glob in a pack (repeatable)
-    --pack-dir <name=path>        Use a local pack directory, highest priority (repeatable)
+    --enable <pack:path>          Allow only an asset path or glob in a pack (repeatable)
+    --no-default-packs            Use only explicit packs plus vanilla
     --refresh-packs               Re-resolve Modrinth versions instead of reusing cached ones
     --silent                      Suppress all log output
 ```
@@ -98,7 +99,7 @@ out/
 
 `emojis/` holds the chat emoji set. `inventory/` holds the GUI item icons. An item can appear in both.
 
-`manifest.json` records the generator version and the Minecraft version, the packs (`name`, `version`, `source`, `format`, `disable`), the render options (`size`, `shading`, `primary`, `only`, `exclude`), every emoji's block, state and view, the `primaryEmojis` block-to-emoji map, the `itemEmojis` item-to-emoji map, and the skipped entries (blocks without block-model geometry, emojis that rendered empty, and render failures).
+`manifest.json` records the generator version and the Minecraft version, the packs (`name`, `version`, `source`, `format`, `disable`, optional `enable`), the render options (`size`, `shading`, `primary`, `only`, `exclude`), every emoji's block, state and view, the `primaryEmojis` block-to-emoji map, the `itemEmojis` item-to-emoji map, and the skipped entries (blocks without block-model geometry, emojis that rendered empty, and render failures).
 
 `inventory/manifest.json` records the same pack and version fields, the icon size and shading, every item's kind and optional special emoji, and the skipped items.
 

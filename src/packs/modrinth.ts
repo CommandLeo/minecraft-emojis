@@ -132,7 +132,11 @@ function cachedSource(
   return sorted.find(valid);
 }
 
-function toPackInfo(spec: { name: string; disable?: string[] }, cached: CachedSource, files: PackFiles): PackInfo {
+function toPackInfo(
+  spec: { name: string; disable?: string[]; enable?: string[] },
+  cached: CachedSource,
+  files: PackFiles,
+): PackInfo {
   const meta = files.meta();
   return {
     name: spec.name,
@@ -142,12 +146,16 @@ function toPackInfo(spec: { name: string; disable?: string[] }, cached: CachedSo
     source: `modrinth:${cached.info.project}`,
     base: false,
     disable: spec.disable ?? [],
+    ...(spec.enable !== undefined ? { enable: [...spec.enable] } : {}),
     format: meta?.pack_format ?? cached.info.pack_format,
     description: meta?.description ?? cached.info.description,
   };
 }
 
-async function openCached(spec: { name: string; disable?: string[] }, cached: CachedSource): Promise<PackInfo> {
+async function openCached(
+  spec: { name: string; disable?: string[]; enable?: string[] },
+  cached: CachedSource,
+): Promise<PackInfo> {
   const zip = await openZip(cached.zip);
   return toPackInfo(spec, cached, zipPackFiles(zip));
 }
@@ -157,12 +165,15 @@ async function openCached(spec: { name: string; disable?: string[] }, cached: Ca
  * recorded in `source.json`, so later runs use the cache without touching the API.
  */
 export async function ensureModrinthPack(
-  spec: { name: string; disable?: string[]; project: string; version?: string },
+  spec: { name: string; disable?: string[]; enable?: string[]; project: string; version?: string },
   mcVersion: string,
   fallbacks: readonly string[],
   cache: Cache,
   refresh = false,
 ): Promise<PackInfo> {
+  if (!/^[A-Za-z0-9_-]+$/.test(spec.project)) {
+    throw new Error(`invalid Modrinth project '${spec.project}': expected letters, digits, '-' or '_'`);
+  }
   const cached = refresh ? undefined : cachedSource(cache, spec.project, spec.version, [mcVersion, ...fallbacks]);
   if (cached) {
     warnIfIncompatible(spec.name, cached.info.version, cached.info.game_versions, mcVersion);

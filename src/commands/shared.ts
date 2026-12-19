@@ -2,7 +2,7 @@ import path from "node:path";
 
 import type { Command } from "commander";
 
-import { DEFAULT_MC_VERSION } from "#core/config";
+import { DEFAULT_MC_VERSION, DEFAULT_RESOURCE_PACKS, type PackSpec } from "#core/config";
 import { configureLog, printHeader, type LogMode } from "#core/log";
 import { buildEmojiRegistry, type EmojiRegistry } from "#emoji/registry";
 import { renderEmoji, type RenderContext } from "#emoji/render";
@@ -16,10 +16,11 @@ export interface PackCliOptions {
   version: string;
   cacheDir?: string;
   cache: boolean;
-  packVersion: string[];
+  pack?: string[];
   skipPack: string[];
   disable: string[];
-  packDir: string[];
+  enable?: string[];
+  defaultPacks?: boolean;
   refreshPacks?: boolean;
   log?: LogMode;
   silent?: boolean;
@@ -34,29 +35,64 @@ export function addPackOptions(command: Command): Command {
     .option("-v, --minecraft-version <version>", "Minecraft version", DEFAULT_MC_VERSION)
     .option("-c, --cache-dir <path>", "Cache directory (default: the system cache directory)")
     .option("--no-cache", "Download and extract into a temporary cache, removed on exit")
-    .option("--pack-version <name=version>", "Pin a Modrinth pack version (repeatable)", collect, [])
+    .option("--pack <name=source>", "Add a pack: modrinth:project[@version] or dir:path (repeatable)", collect, [])
     .option("--skip-pack <name>", "Leave out a pack (repeatable)", collect, [])
     .option("--disable <pack:path>", "Disable an asset path or glob in a pack (repeatable)", collect, [])
-    .option("--pack-dir <name=path>", "Use a local pack directory, highest priority (repeatable)", collect, [])
+    .option("--enable <pack:path>", "Allow only an asset path or glob in a pack (repeatable)", collect, [])
+    .option("--no-default-packs", "Use only explicit packs plus vanilla")
     .option("--refresh-packs", "Re-resolve Modrinth pack versions instead of reusing the cache")
     .option("--silent", "Suppress all log output");
 }
 
-function pairs(values: string[] | undefined, label: string): Record<string, string> {
-  const result: Record<string, string> = {};
+function parsePackSpecs(values: readonly string[] | undefined): PackSpec[] {
+  const specs = new Map<string, PackSpec>();
   for (const value of values ?? []) {
-    const index = value.indexOf("=");
-    if (index <= 0) throw new Error(`${label} expects <name=value>, got "${value}"`);
-    result[value.slice(0, index)] = value.slice(index + 1);
+    const separator = value.indexOf("=");
+    if (separator <= 0) throw new Error(`--pack expects <name=source>, got "${value}"`);
+    const name = value.slice(0, separator);
+    const source = value.slice(separator + 1);
+    if (source.startsWith("dir:")) {
+      const dir = source.slice("dir:".length);
+      if (!dir) throw new Error(`--pack dir source needs a path, got "${value}"`);
+      specs.set(name, { name, source: { kind: "dir", path: dir } });
+      continue;
+    }
+    if (source.startsWith("modrinth:")) {
+      const target = source.slice("modrinth:".length);
+      const at = target.lastIndexOf("@");
+      const project = at === -1 ? target : target.slice(0, at);
+      const version = at === -1 ? undefined : target.slice(at + 1);
+      if (!project) throw new Error(`--pack modrinth source needs a project, got "${value}"`);
+      if (version === "") throw new Error(`--pack version is empty, got "${value}"`);
+      specs.set(name, {
+        name,
+        source: { kind: "modrinth", project, ...(version === undefined ? {} : { version }) },
+      });
+      continue;
+    }
+    throw new Error(`--pack expects modrinth:project[@version] or dir:path, got "${value}"`);
   }
-  return result;
+  return [...specs.values()];
 }
 
-function disables(values: string[] | undefined): Array<{ pack: string; path: string }> {
+function mergePackSpecs(explicit: readonly PackSpec[], defaults: readonly PackSpec[]): PackSpec[] {
+  const overrides = new Map(explicit.map(spec => [spec.name, spec]));
+  const defaultNames = new Set(defaults.map(spec => spec.name));
+  const added = explicit.filter(spec => !defaultNames.has(spec.name));
+  return [
+    ...added,
+    ...defaults.map(spec => {
+      const override = overrides.get(spec.name);
+      return override ? { ...spec, ...override } : spec;
+    }),
+  ];
+}
+
+function packPaths(values: string[] | undefined, label: string): Array<{ pack: string; path: string }> {
   const result: Array<{ pack: string; path: string }> = [];
   for (const value of values ?? []) {
     const index = value.indexOf(":");
-    if (index <= 0) throw new Error(`--disable expects <pack:path>, got "${value}"`);
+    if (index <= 0) throw new Error(`${label} expects <pack:path>, got "${value}"`);
     result.push({ pack: value.slice(0, index), path: value.slice(index + 1) });
   }
   return result;
@@ -84,13 +120,16 @@ export function beginRun(options: PackCliOptions & { json?: boolean }, title: st
 
 export async function openPacks(options: PackCliOptions, json = false): Promise<PackSetup> {
   configureLog({ mode: logModeFor(options, json) });
+  const explicit = parsePackSpecs(options.pack);
+  const defaults = options.defaultPacks === false ? [] : DEFAULT_RESOURCE_PACKS;
+  const packs = mergePackSpecs(explicit, defaults);
   return ensurePacks({
     mcVersion: options.version,
     cacheDir: options.cache ? options.cacheDir : null,
     skip: options.skipPack,
-    versions: pairs(options.packVersion, "--pack-version"),
-    disable: disables(options.disable),
-    dirs: Object.entries(pairs(options.packDir, "--pack-dir")).map(([name, dir]) => ({ name, path: dir })),
+    disable: packPaths(options.disable, "--disable"),
+    enable: packPaths(options.enable, "--enable"),
+    packs,
     refreshPacks: Boolean(options.refreshPacks),
     log: logModeFor(options, json),
     silent: options.silent ?? false,
@@ -178,6 +217,7 @@ export interface PackManifestEntry {
   source: string;
   format?: number;
   disable: string[];
+  enable?: string[];
 }
 
 /** Pack entries shared by both manifests. */
@@ -188,6 +228,7 @@ export function packManifest(packs: readonly PackInfo[]): PackManifestEntry[] {
     source: pack.source,
     format: pack.format,
     disable: pack.disable,
+    enable: pack.enable,
   }));
 }
 

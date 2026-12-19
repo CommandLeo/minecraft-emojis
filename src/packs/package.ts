@@ -24,6 +24,8 @@ export interface PackInfo {
   base: boolean;
   /** Paths or globs relative to assets/minecraft/ ignored in this pack. */
   disable: string[];
+  /** Paths or globs allowed in this pack; other assets fall through when present. */
+  enable?: string[];
   format?: number;
   description?: string;
 }
@@ -35,13 +37,19 @@ export interface PackMeta {
   max_format?: number;
 }
 
-export function isDisabled(relative: string, patterns: string[]): boolean {
-  for (const pattern of patterns) {
-    if (path.matchesGlob(relative, pattern)) return true;
-    const prefix = pattern.endsWith("/") ? pattern : `${pattern}/`;
-    if (relative.startsWith(prefix)) return true;
-  }
-  return false;
+function matchesPath(relative: string, pattern: string): boolean {
+  if (path.matchesGlob(relative, pattern)) return true;
+  const prefix = pattern.endsWith("/") ? pattern : `${pattern}/`;
+  return relative.startsWith(prefix);
+}
+
+export function isDisabled(relative: string, patterns: readonly string[]): boolean {
+  return patterns.some(pattern => matchesPath(relative, pattern));
+}
+
+/** True when no allowlist is set, or the path matches one of its patterns. */
+export function isEnabled(relative: string, patterns: readonly string[] | undefined): boolean {
+  return patterns === undefined || patterns.some(pattern => matchesPath(relative, pattern));
 }
 
 /** True for a plain single file stem (no directory traversal). */
@@ -164,7 +172,7 @@ export class PackStack {
 
   read(relative: string): Buffer | null {
     for (const pack of this.packs) {
-      if (isDisabled(relative, pack.disable)) continue;
+      if (!isEnabled(relative, pack.enable) || isDisabled(relative, pack.disable)) continue;
       const buffer = this.files(pack).read(relative);
       if (buffer) return buffer;
     }
@@ -187,7 +195,7 @@ export class PackStack {
     for (const pack of this.packs) {
       for (const name of this.files(pack).list(relativeDir)) {
         const relative = `${relativeDir}/${name}`;
-        if (isDisabled(relative, pack.disable)) continue;
+        if (!isEnabled(relative, pack.enable) || isDisabled(relative, pack.disable)) continue;
         if (!result.has(name)) result.set(name, pack);
       }
     }
@@ -209,9 +217,14 @@ export class PackStack {
 
   /** Sorted file stems in a base-pack directory, such as `blockstates` or `items`. */
   baseAssetNames(relativeDir: string): string[] {
-    return this.files(this.basePack())
+    const pack = this.basePack();
+    return this.files(pack)
       .list(relativeDir)
       .filter(name => name.endsWith(".json"))
+      .filter(name => {
+        const relative = `${relativeDir}/${name}`;
+        return isEnabled(relative, pack.enable) && !isDisabled(relative, pack.disable);
+      })
       .map(name => name.slice(0, -".json".length))
       .toSorted();
   }

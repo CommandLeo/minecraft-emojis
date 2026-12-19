@@ -7,7 +7,7 @@ import { runRender } from "#commands/render-emojis";
 import { runRenderInventory } from "#commands/render-inventory";
 import { runRenderSheet } from "#commands/sheet";
 import { readJson } from "#core/cache";
-import { DEFAULT_PACKS } from "#core/config";
+import { DEFAULT_RESOURCE_PACKS } from "#core/config";
 import { getLogMode, setSilent } from "#core/log";
 import { decodePng } from "#core/png";
 
@@ -17,7 +17,7 @@ const cachedManifest = readJson<{ latest: { release: string } }>(path.join(cache
 const mcVersion = cachedManifest?.latest.release ?? "latest";
 
 const vanillaReady = fs.existsSync(path.join(cacheDir, "jars", mcVersion, "client.jar"));
-const packsReady = DEFAULT_PACKS.filter(spec => spec.source.kind === "modrinth").every(spec => {
+const packsReady = DEFAULT_RESOURCE_PACKS.filter(spec => spec.source.kind === "modrinth").every(spec => {
   if (spec.source.kind !== "modrinth") return false;
   const project = path.join(cacheDir, "packs", spec.source.project);
   if (!fs.existsSync(project)) return false;
@@ -43,10 +43,8 @@ function base() {
     version: mcVersion,
     cacheDir,
     cache: true,
-    packVersion: [],
     skipPack: [],
     disable: [],
-    packDir: [],
     size: "32",
     silent: true,
   };
@@ -191,7 +189,7 @@ describe("render command output", () => {
       ...base(),
       out,
       shading: true,
-      packDir: [`custom=${pack}`],
+      pack: [`custom=dir:${pack}`],
     });
 
     expect(result.missing).toEqual([]);

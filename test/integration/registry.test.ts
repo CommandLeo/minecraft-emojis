@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { readJson } from "#core/cache";
-import { DEFAULT_PACKS } from "#core/config";
+import { DEFAULT_RESOURCE_PACKS } from "#core/config";
 import { setSilent } from "#core/log";
 import { decodePng } from "#core/png";
 import { baseBlockNames } from "#emoji/generate";
@@ -22,7 +22,7 @@ const cachedManifest = readJson<{ latest: { release: string } }>(path.join(cache
 const mcVersion = cachedManifest?.latest.release ?? "latest";
 
 const vanillaReady = fs.existsSync(path.join(cacheDir, "jars", mcVersion, "client.jar"));
-const packsReady = DEFAULT_PACKS.filter(spec => spec.source.kind === "modrinth").every(spec => {
+const packsReady = DEFAULT_RESOURCE_PACKS.filter(spec => spec.source.kind === "modrinth").every(spec => {
   if (spec.source.kind !== "modrinth") return false;
   const project = path.join(cacheDir, "packs", spec.source.project);
   if (!fs.existsSync(project)) return false;
@@ -350,6 +350,46 @@ testIf("inventory icons cover every item", async () => {
   expect(resolver.pick("daylight_detector", { inverted: "false" }).map(pick => pick.model)).toContain(
     "minecraft:block/daylight_detector",
   );
+
+  // Selected redstone blocks use Redstone Tweaks' assets.
+  expect(resolver.pick("piston", { extended: "false", facing: "north" }).map(pick => pick.model)).toContain(
+    "minecraft:block/piston/normal",
+  );
+  expect(
+    resolver
+      .pick("repeater", { delay: "1", facing: "north", locked: "false", powered: "false" })
+      .map(pick => pick.model),
+  ).toContain("minecraft:block/repeater/1");
+  expect(
+    resolver.pick("comparator", { facing: "north", mode: "compare", powered: "false" }).map(pick => pick.model),
+  ).toContain("minecraft:block/comparator/off");
+  expect(resolver.pick("cauldron").map(pick => pick.model)).toContain("minecraft:block/cauldron/empty");
+  expect(resolver.pick("composter", { level: "0" }).map(pick => pick.model)).toContain("minecraft:block/composter/0");
+  expect(resolver.pick("observer", { facing: "south", powered: "false" }).map(pick => pick.model)).toContain(
+    "minecraft:block/observer/off",
+  );
+  expect(resolver.pick("hopper", { enabled: "true", facing: "down" }).map(pick => pick.model)).toContain(
+    "minecraft:block/hopper/down",
+  );
+  expect(
+    resolver.pick("lever", { face: "floor", facing: "north", powered: "false" }).map(pick => pick.model),
+  ).toContain("minecraft:block/lever/off");
+
+  // Noteblocks keep the plain base textures and RT item model, without RT's blockstate/note overlay.
+  expect(
+    resolver.pick("note_block", { instrument: "harp", note: "0", powered: "false" }).map(pick => pick.model),
+  ).toContain("minecraft:block/note_block");
+  expect(resolver.texture("block/note_block/unpowered")).toBeTruthy();
+  expect(resolver.texture("block/note_block/powered")).toBeTruthy();
+  expect(resolver.texture("block/note_block/instrument/harp")).toBeNull();
+  expect(resolver.texture("block/note_block/unpowered/0")).toBeNull();
+  const noteBlock = registry.get("note_block");
+  expect(noteBlock?.kind === "model" && noteBlock.model.textures.all).toBe("block/note_block/unpowered");
+  const noteBlockOn = registry.get("note_block_on");
+  expect(noteBlockOn?.kind === "model" && noteBlockOn.model.textures.all).toBe("block/note_block/powered");
+  const noteBlockIcon = result.icons.find(candidate => candidate.item === "note_block");
+  if (!noteBlockIcon || noteBlockIcon.kind !== "model") throw new Error("missing model icon for note_block");
+  expect(noteBlockIcon.parts[0]?.ref).toBe("minecraft:block/note_block/item");
 
   // Redstone Tweaks' jukebox models parent a vanilla model that 26.4 removed.
   const jukebox = result.icons.find(candidate => candidate.item === "jukebox");

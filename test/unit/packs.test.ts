@@ -7,9 +7,18 @@ import path from "node:path";
 import { Cache } from "#core/cache";
 import { setSilent } from "#core/log";
 import { openZip } from "#core/zip";
+import { ensurePacks } from "#packs/ensure";
 import { loadModel } from "#packs/model";
 import { ensureModrinthPack } from "#packs/modrinth";
-import { PackStack, dirPackFiles, findPackRoot, isDisabled, zipPackFiles, type PackInfo } from "#packs/package";
+import {
+  PackStack,
+  dirPackFiles,
+  findPackRoot,
+  isDisabled,
+  isEnabled,
+  zipPackFiles,
+  type PackInfo,
+} from "#packs/package";
 import { ensureVanilla, fallbackReleases, isMovingVersion, latestGameVersion } from "#packs/vanilla";
 
 import { writeZip } from "../helpers/zip.ts";
@@ -106,6 +115,16 @@ describe("disable patterns", () => {
   });
 });
 
+describe("enable patterns", () => {
+  test("globs and directory prefixes, with unset allowing everything", () => {
+    expect(isEnabled("blockstates/white_concrete.json", undefined)).toBe(true);
+    expect(isEnabled("blockstates/white_concrete.json", [])).toBe(false);
+    expect(isEnabled("blockstates/white_concrete.json", ["blockstates/*_concrete.json"])).toBe(true);
+    expect(isEnabled("models/block/observer/front.json", ["models/block/observer"])).toBe(true);
+    expect(isEnabled("blockstates/stone.json", ["blockstates/white_concrete.json"])).toBe(false);
+  });
+});
+
 describe("pack stack", () => {
   test("earlier packs win", () => {
     const first = makePack("first", { "blockstates/x.json": "first" });
@@ -147,6 +166,31 @@ describe("pack stack", () => {
     expect(stack.read("blockstates/x.json")?.toString()).toBe("second");
   });
 
+  test("allowlisted assets fall through unless allowed and not disabled", () => {
+    const first = makePack("first", {
+      "blockstates/a.json": "first-a",
+      "blockstates/b.json": "first-b",
+      "blockstates/c.json": "first-c",
+    });
+    first.enable = ["blockstates/a.json", "blockstates/b.json"];
+    first.disable = ["blockstates/b.json"];
+    const second = makePack("second", { "blockstates/c.json": "second-c" });
+    const stack = new PackStack([first, second]);
+    expect(stack.read("blockstates/a.json")?.toString()).toBe("first-a");
+    expect(stack.read("blockstates/b.json")).toBeNull();
+    expect(stack.read("blockstates/c.json")?.toString()).toBe("second-c");
+    expect([...stack.list("blockstates").keys()].toSorted()).toEqual(["a.json", "c.json"]);
+  });
+
+  test("an empty allowlist excludes the entire pack", () => {
+    const first = makePack("empty", { "blockstates/x.json": "first" });
+    first.enable = [];
+    const second = makePack("second", { "blockstates/x.json": "second" });
+    const stack = new PackStack([first, second]);
+    expect(stack.read("blockstates/x.json")?.toString()).toBe("second");
+    expect(stack.list("blockstates").get("x.json")?.name).toBe("second");
+  });
+
   test("list is the union with shadowing", () => {
     const first = makePack("first", { "blockstates/x.json": "first" });
     const second = makePack("second", { "blockstates/x.json": "second", "blockstates/y.json": "y" });
@@ -154,6 +198,21 @@ describe("pack stack", () => {
     const listed = stack.list("blockstates");
     expect([...listed.keys()].toSorted()).toEqual(["x.json", "y.json"]);
     expect(listed.get("x.json")?.name).toBe("first");
+  });
+
+  test("base asset names honor allowlist and disable", () => {
+    const base = makePack("base", {
+      "blockstates/a.json": "a",
+      "blockstates/b.json": "b",
+      "blockstates/c.json": "c",
+    });
+    base.base = true;
+    base.enable = ["blockstates/a.json", "blockstates/b.json"];
+    base.disable = ["blockstates/b.json"];
+    const stack = new PackStack([base, makePack("next", {})]);
+    expect(stack.baseAssetNames("blockstates")).toEqual(["a"]);
+    base.enable = [];
+    expect(stack.baseAssetNames("blockstates")).toEqual([]);
   });
 
   test("json parses and tolerates invalid files", () => {
@@ -248,6 +307,23 @@ describe("cached Modrinth packs", () => {
     expect((await ensureModrinthPack(spec, "26.2", ["26.3"], cache)).version).toBe("2.5.6");
     expect((await ensureModrinthPack(spec, "26.4", ["26.3"], cache)).version).toBe("2.6.0");
     expect((await ensureModrinthPack({ ...spec, version: "2.5.5" }, "26.4", ["26.3"], cache)).version).toBe("2.5.5");
+  });
+
+  test("rejects unsafe project names before touching the cache", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-modrinth-invalid-");
+    const cache = new Cache(cacheDir);
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("unexpected network request");
+    }) as unknown as typeof fetch;
+    try {
+      await expect(ensureModrinthPack({ name: "bad", project: "../../escaped" }, "26.4", [], cache)).rejects.toThrow(
+        /invalid Modrinth project/,
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   test("refresh re-resolves and reuses an already cached version", async () => {
@@ -516,6 +592,70 @@ describe("corrupt vanilla cache", () => {
     } finally {
       server.stop(true);
     }
+  });
+});
+
+describe("configured packs", () => {
+  test("packs replaces the defaults and always appends vanilla", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-ensure-");
+    const id = "26.4";
+    fs.writeFileSync(
+      path.join(cacheDir, "version_manifest_v2.json"),
+      JSON.stringify({
+        latest: { release: id, snapshot: id },
+        versions: [
+          {
+            id,
+            type: "release",
+            url: "https://example.invalid/version.json",
+            sha1: "",
+            time: "2026-01-01T00:00:00Z",
+            releaseTime: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
+    );
+    writeZip(path.join(cacheDir, "jars", id, "client.jar"), {
+      "pack.mcmeta": JSON.stringify({ pack: { pack_format: 88 } }),
+    });
+    const local = makePack("custom", { "blockstates/custom.json": '{"variants":{}}' });
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("unexpected network request");
+    }) as unknown as typeof fetch;
+    try {
+      const setup = await ensurePacks({
+        mcVersion: id,
+        cacheDir,
+        packs: [{ name: "custom", source: { kind: "dir", path: local.path } }],
+      });
+      try {
+        expect(setup.packs.map(pack => pack.name)).toEqual(["custom", "vanilla"]);
+        expect(setup.stack.read("blockstates/custom.json")?.toString()).toBe('{"variants":{}}');
+      } finally {
+        setup.dispose();
+      }
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  test("rejects duplicate pack names, including vanilla", async () => {
+    setSilent(true);
+    const cacheDir = tempDir("minecraft-emojis-ensure-duplicate-");
+    await expect(
+      ensurePacks({ cacheDir, packs: [{ name: "vanilla", source: { kind: "dir", path: "unused" } }] }),
+    ).rejects.toThrow("duplicate pack name 'vanilla'");
+    await expect(
+      ensurePacks({
+        cacheDir,
+        packs: [
+          { name: "same", source: { kind: "dir", path: "unused" } },
+          { name: "same", source: { kind: "dir", path: "unused" } },
+        ],
+      }),
+    ).rejects.toThrow("duplicate pack name 'same'");
   });
 });
 

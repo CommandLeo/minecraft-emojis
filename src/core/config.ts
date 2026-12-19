@@ -54,14 +54,16 @@ export interface PackSpec {
   base?: boolean;
   /** Asset paths or globs relative to `assets/minecraft/` that are ignored in this pack. */
   disable?: string[];
+  /** Asset paths or globs relative to `assets/minecraft/` to allow; other assets fall through. */
+  enable?: string[];
 }
 
 /**
  * Pack priority is array order: the first pack that contains an asset wins.
  * Modrinth packs resolve the newest version for the selected Minecraft version
- * unless --pack-version pins one explicitly.
+ * unless a Modrinth pack source pins one explicitly.
  */
-export const DEFAULT_PACKS: PackSpec[] = [
+export const DEFAULT_RESOURCE_PACKS: readonly PackSpec[] = [
   {
     // Supplies redstone_wire's 3D models and power indicators; it must outrank
     // Redstone Tweaks, which also overrides that blockstate.
@@ -75,29 +77,57 @@ export const DEFAULT_PACKS: PackSpec[] = [
   {
     name: "redstone-tweaks",
     source: { kind: "modrinth", project: "redstone-tweaks" },
-    // RT ships outlined concrete/wool (including the new slabs and stairs), a
-    // custom iron door, and custom lectern and daylight detector assets; this set
-    // wants vanilla's look. Disable both the blockstates (emoji set) and the item
-    // models (inventory set); RT's namespaced models and textures are only
-    // referenced from those assets. RT's jukebox models still parent the vanilla
-    // `block/cube_top` model, which 26.4 removed, so use vanilla's jukebox too.
-    disable: [
-      "blockstates/*_concrete*.json",
-      "blockstates/*_wool*.json",
-      "blockstates/iron_door.json",
-      "blockstates/*lectern*.json",
-      "blockstates/*daylight_detector*.json",
-      "blockstates/jukebox.json",
-      "items/*_concrete*.json",
-      "items/*_wool*.json",
-      "items/*lectern*.json",
-      "items/*daylight_detector*.json",
-      "items/jukebox.json",
+    // Allow only the selected redstone blocks. Everything else in RT falls
+    // through to vanilla, including its outlined concrete/wool, custom iron
+    // door, lectern, daylight detector and jukebox assets. Note blocks use the
+    // base textures/item model only, without RT's note overlay.
+    enable: [
+      "blockstates/cauldron.json",
+      "blockstates/comparator.json",
+      "blockstates/composter.json",
+      "blockstates/dispenser.json",
+      "blockstates/dropper.json",
+      "blockstates/hopper.json",
+      "blockstates/lava_cauldron.json",
+      "blockstates/lever.json",
+      "blockstates/moving_piston.json",
+      "blockstates/observer.json",
+      "blockstates/piston.json",
+      "blockstates/piston_head.json",
+      "blockstates/powder_snow_cauldron.json",
+      "blockstates/repeater.json",
+      "blockstates/sticky_piston.json",
+      "blockstates/water_cauldron.json",
+      "items/composter.json",
+      "items/dispenser.json",
+      "items/dropper.json",
+      "items/note_block.json",
+      "items/observer.json",
+      "items/piston.json",
+      "items/sticky_piston.json",
+      "models/block/cauldron",
+      "models/block/comparator",
+      "models/block/composter",
+      "models/block/dispenser",
+      "models/block/dropper",
+      "models/block/hopper",
+      "models/block/lever",
+      "models/block/note_block/item.json",
+      "models/block/observer",
+      "models/block/piston",
+      "models/block/repeater",
+      "textures/block/cauldron",
+      "textures/block/comparator",
+      "textures/block/composter",
+      "textures/block/dispenser",
+      "textures/block/dropper",
+      "textures/block/hopper",
+      "textures/block/lever",
+      "textures/block/note_block/powered.png",
+      "textures/block/note_block/unpowered.png",
+      "textures/block/observer",
+      "textures/block/piston",
+      "textures/block/repeater",
     ],
-  },
-  {
-    name: "vanilla",
-    source: { kind: "vanilla" },
-    base: true,
   },
 ];
