@@ -20,10 +20,10 @@ import {
   addPackOptions,
   beginRun,
   displayPath,
-  logModeFor,
   openWorkspace,
   packManifest,
   parseSize,
+  registerRenderAction,
   renderDef,
   selectDefs,
   splitList,
@@ -229,13 +229,5 @@ export function registerRenderEmojis(program: Command): void {
       .option("--json", "Print logs as JSON lines"),
   );
 
-  command.action(async (names: string[], options: RenderCliOptions) => {
-    try {
-      const result = await runRender(names ?? [], { ...options, silent: options.silent ?? false });
-      if (result.missing.length > 0 || result.errors.length > 0) process.exitCode = 1;
-    } catch (error) {
-      configureLog({ mode: logModeFor(options, Boolean(options.json)) });
-      throw error;
-    }
-  });
+  registerRenderAction(command, runRender);
 }

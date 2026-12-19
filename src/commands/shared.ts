@@ -241,3 +241,21 @@ export function displayPath(file: string): string {
 export function renderDef(workspace: Workspace, def: EmojiDef, size: number, shading = false) {
   return renderEmoji(def, workspace.context, { size, shading });
 }
+
+type RenderActionOptions = Partial<PackCliOptions> & { json?: boolean };
+
+/** Wires a render command, marking failures via the exit code for partial output. */
+export function registerRenderAction<T extends RenderActionOptions>(
+  command: Command,
+  run: (names: string[], options: T & { silent: boolean }) => Promise<{ missing: string[]; errors: string[] }>,
+): void {
+  command.action(async (names: string[], options: T) => {
+    try {
+      const result = await run(names ?? [], { ...options, silent: options.silent ?? false });
+      if (result.missing.length > 0 || result.errors.length > 0) process.exitCode = 1;
+    } catch (error) {
+      configureLog({ mode: logModeFor(options, Boolean(options.json)) });
+      throw error;
+    }
+  });
+}

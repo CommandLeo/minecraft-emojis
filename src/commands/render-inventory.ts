@@ -21,11 +21,11 @@ import {
   addPackOptions,
   beginRun,
   displayPath,
-  logModeFor,
   matchesSelection,
   openWorkspace,
   packManifest,
   parseSize,
+  registerRenderAction,
   splitList,
   type PackCliOptions,
 } from "./shared.ts";
@@ -174,13 +174,5 @@ export function registerRenderInventory(program: Command): void {
       .option("--json", "Print logs as JSON lines"),
   );
 
-  command.action(async (names: string[], options: InventoryCliOptions) => {
-    try {
-      const result = await runRenderInventory(names, { ...options, silent: options.silent ?? false });
-      if (result.missing.length > 0 || result.errors.length > 0) process.exitCode = 1;
-    } catch (error) {
-      configureLog({ mode: logModeFor(options, Boolean(options.json)) });
-      throw error;
-    }
-  });
+  registerRenderAction(command, runRenderInventory);
 }
