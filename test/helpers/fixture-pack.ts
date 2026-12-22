@@ -167,6 +167,10 @@ export function fixturePack(): FixturePack {
     parent: "minecraft:item/generated",
     textures: { layer0: "minecraft:item/test_blank" },
   });
+  json("assets/minecraft/models/item/test_potion.json", {
+    parent: "minecraft:item/generated",
+    textures: { layer0: "minecraft:item/test_overlay", layer1: "minecraft:item/test_item" },
+  });
 
   json("assets/minecraft/items/test_item.json", item("item/test_item"));
   json(
@@ -179,6 +183,12 @@ export function fixturePack(): FixturePack {
     }),
   );
   json("assets/minecraft/items/test_blank.json", item("item/test_blank"));
+  json(
+    "assets/minecraft/items/test_potion.json",
+    item("item/test_potion", {
+      tints: [{ type: "minecraft:potion", default: -13083194 }],
+    }),
+  );
   json("assets/minecraft/items/test_cube.json", item("block/test_cube"));
   json("assets/minecraft/items/test_gui.json", item("block/test_gui"));
   json("assets/minecraft/items/test_gui_child.json", item("block/test_gui_child"));

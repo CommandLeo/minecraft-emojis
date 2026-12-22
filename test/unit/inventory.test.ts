@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { decodePng } from "#core/png";
+import { renderEmoji } from "#emoji/render";
 import type { EmojiDef } from "#emoji/types";
 import { buildInventoryIcons, specialDisplay } from "#inventory/icons";
 import { renderInventoryIcon } from "#inventory/render";
@@ -137,6 +138,33 @@ describe("inventory icons", () => {
     expect(image.data[index]).toBe(texture.data[source]);
     // The transparent source corner stays transparent.
     expect(pixel(image, 0, 0)[3]).toBe(0);
+  });
+
+  test("potion-tinted sprites accept a colour override", () => {
+    const icon = build(["test_potion"]).icons[0];
+    if (!icon || icon.kind !== "sprite") throw new Error("expected a sprite icon");
+    expect(icon.potionTintLayers).toEqual([0]);
+    const image = renderInventoryIcon(icon, context, { size: 32, shading: false, tint: "#00ff00" });
+    const expected = renderEmoji(
+      {
+        name: "test_potion",
+        kind: "sprite",
+        textures: icon.textures,
+        tints: [[0, 255, 0], icon.tints?.[1] ?? null],
+      },
+      context,
+      { size: 32, shading: false },
+    );
+    expect(decodePng(image.png).data).toEqual(expected.data.data);
+    const plain = build(["test_item"]).icons[0];
+    if (!plain) throw new Error("missing test_item icon");
+    expect(() => renderInventoryIcon(plain, context, { size: 32, tint: "#00ff00" })).toThrow("potion-tinted");
+    const model = build(["test_cube"]).icons[0];
+    if (!model) throw new Error("missing test_cube icon");
+    expect(() => renderInventoryIcon(model, context, { size: 32, tint: "#00ff00" })).toThrow("potion-tinted");
+    const special = build(["test_special"], new Map([["test_special", "test_cube"]])).icons[0];
+    if (!special) throw new Error("missing test_special icon");
+    expect(() => renderInventoryIcon(special, context, { size: 32, tint: "#00ff00" })).toThrow("potion-tinted");
   });
 
   test("special items render the mapped emoji model in the GUI pose", () => {

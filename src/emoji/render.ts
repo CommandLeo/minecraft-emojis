@@ -1,4 +1,4 @@
-import { rotateImage } from "#core/image";
+import { parseColor, rotateImage } from "#core/image";
 import { encodeRgba, premultipliedToRgba, type RgbaImage } from "#core/png";
 import type { PackResolver } from "#packs/resolver";
 import type { Tex } from "#packs/texture";
@@ -10,6 +10,8 @@ import type { EmojiDef } from "./types.ts";
 export interface RenderOptions {
   size: number;
   shading?: boolean;
+  /** Overrides item layers tinted by potion contents (#rgb or #rrggbb). */
+  tint?: string;
 }
 
 export interface RenderedImage {
@@ -112,10 +114,16 @@ function renderParts(def: EmojiDef, parts: Part[], context: RenderContext, optio
  * Flat item icon: layers are sampled nearest-neighbour into a square canvas and
  * composited source-over (straight alpha in, straight alpha out).
  */
-function spriteImage(def: Extract<EmojiDef, { kind: "sprite" }>, resolver: PackResolver, size: number): RenderedImage {
+function spriteImage(
+  def: Extract<EmojiDef, { kind: "sprite" }>,
+  resolver: PackResolver,
+  options: RenderOptions,
+  override: [number, number, number] | null,
+): RenderedImage {
+  const { size } = options;
   const layers: Tex[] = [];
   for (const [index, ref] of def.textures.entries()) {
-    const tint = def.tints?.[index] ?? null;
+    const tint = override && def.potionTintLayers?.includes(index) ? override : (def.tints?.[index] ?? null);
     const texture = tint ? resolver.tintedTexture(ref, tint) : resolver.texture(ref);
     if (texture) layers.push(texture);
   }
@@ -175,10 +183,17 @@ function rotateRendered(source: RenderedImage, angle: "cw" | "ccw"): RenderedIma
 
 export function renderEmoji(def: EmojiDef, context: RenderContext, options: RenderOptions, depth = 0): RenderedImage {
   if (depth > 8) throw new Error(`emoji ${def.name}: rotation chain too deep`);
+  let override: [number, number, number] | null = null;
+  if (options.tint !== undefined) {
+    if (def.kind !== "sprite" || !def.potionTintLayers?.length) {
+      throw new Error(`emoji ${def.name}: tint requires a potion-tinted item sprite`);
+    }
+    override = parseColor(options.tint);
+  }
 
   switch (def.kind) {
     case "sprite":
-      return spriteImage(def, context.resolver, options.size);
+      return spriteImage(def, context.resolver, options, override);
     case "rotate": {
       const source = context.getEmoji(def.from);
       if (!source) throw new Error(`emoji ${def.name}: unknown rotation source ${def.from}`);

@@ -41,6 +41,12 @@ function sampleColormap(
   return [texture.data[index] ?? 0, texture.data[index + 1] ?? 0, texture.data[index + 2] ?? 0];
 }
 
+/** Layer indices whose item tint is driven by the item's potion contents. */
+export function potionTintLayers(tints: Array<Record<string, unknown>> | undefined): number[] | undefined {
+  const layers = tints?.flatMap((tint, index) => (tint.type === "minecraft:potion" ? [index] : [])) ?? [];
+  return layers.length > 0 ? layers : undefined;
+}
+
 export function resolveTint(
   stack: PackStack,
   tint: Record<string, unknown>,

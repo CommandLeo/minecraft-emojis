@@ -30,6 +30,11 @@ describe("generated item emojis", () => {
     ]);
   });
 
+  test("marks potion-tinted layers", () => {
+    expect(result.defs.find(def => def.name === "test_potion")?.potionTintLayers).toEqual([0]);
+    expect(result.defs.find(def => def.name === "test_layered")?.potionTintLayers).toBeUndefined();
+  });
+
   test("block models and special models are not sprites", () => {
     expect(result.sprites.has("test_cube")).toBe(false);
     expect(result.sprites.has("test_special")).toBe(false);
@@ -96,5 +101,37 @@ describe("item sprite rendering", () => {
 
   test("a fully transparent sprite is empty", () => {
     expect(() => render(sprite("test_blank", ["item/test_blank"]))).toThrow(EmptyRenderError);
+  });
+
+  test("overrides only potion-tinted layers", () => {
+    const textures = ["item/test_overlay", "item/test_item"];
+    const def: EmojiDef = {
+      name: "test_potion",
+      kind: "sprite",
+      textures,
+      tints: [
+        [56, 93, 198],
+        [255, 0, 0],
+      ],
+      potionTintLayers: [0],
+    };
+    const tinted = decodePng(renderEmoji(def, context, { size: 32, tint: "#00ff00" }).png);
+    const expected = render(
+      sprite("test_potion", textures, [
+        [0, 255, 0],
+        [255, 0, 0],
+      ]),
+    );
+    expect(tinted.data).toEqual(expected.data);
+  });
+
+  test("rejects tints on unsupported sprites and invalid colours", () => {
+    const plain = sprite("test_item", ["item/test_item"]);
+    expect(() => renderEmoji(plain, context, { size: 32, tint: "#ff0000" })).toThrow("potion-tinted");
+    const block: EmojiDef = { name: "test_cube", kind: "block", block: "test_cube" };
+    expect(() => renderEmoji(block, context, { size: 32, tint: "#ff0000" })).toThrow("potion-tinted");
+    const potion = generateItemEmojis(fixture.resolver, new Set()).defs.find(def => def.name === "test_potion");
+    if (!potion) throw new Error("missing test_potion sprite");
+    expect(() => renderEmoji(potion, context, { size: 32, tint: "red" })).toThrow("invalid color");
   });
 });

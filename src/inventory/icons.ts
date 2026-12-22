@@ -10,7 +10,7 @@ import {
 import type { DisplayTransform, Model } from "#packs/model";
 import { isPackName } from "#packs/package";
 import type { PackResolver } from "#packs/resolver";
-import type { Rgb } from "#packs/tint";
+import { potionTintLayers, type Rgb } from "#packs/tint";
 import { affineMul, IDENTITY_AFFINE, matMul, quatMatrix, rotationXYZ, scaleMatrix, type Affine } from "#render/math";
 
 export interface InventoryPart {
@@ -24,7 +24,13 @@ export interface InventoryPart {
 }
 
 export type InventoryIcon =
-  | { item: string; kind: "sprite"; textures: string[]; tints?: Array<Rgb | null> }
+  | {
+      item: string;
+      kind: "sprite";
+      textures: string[];
+      tints?: Array<Rgb | null>;
+      potionTintLayers?: number[];
+    }
   | { item: string; kind: "model"; parts: InventoryPart[] }
   | { item: string; kind: "special"; emoji: string; display: DisplayTransform; light: "front" | "side" };
 
@@ -185,6 +191,7 @@ export function buildInventoryIcons(
             kind: "sprite",
             textures,
             tints: tintsOf(resolver, sprite.tints),
+            potionTintLayers: potionTintLayers(sprite.tints),
           });
           continue;
         }

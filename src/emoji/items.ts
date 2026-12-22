@@ -1,5 +1,6 @@
 import { isGenerated, layerTextures, selectItemNodes, type ItemModelDefinition } from "#packs/item-model";
 import type { PackResolver } from "#packs/resolver";
+import { potionTintLayers } from "#packs/tint";
 
 import { isRailBlock } from "./policy.ts";
 import type { SpriteDef } from "./types.ts";
@@ -52,6 +53,8 @@ export function generateItemEmojis(
     // A block with no geometry of its own is still represented by its item sprite.
     if (blockItem) def.covers = [item];
     if (Array.isArray(node.tints)) def.tints = node.tints.map(tint => resolver.tintSource(tint));
+    const potionLayers = potionTintLayers(node.tints);
+    if (potionLayers) def.potionTintLayers = potionLayers;
     defs.push(def);
     sprites.set(item, name);
   }

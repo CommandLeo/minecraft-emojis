@@ -451,6 +451,22 @@ testIf("inventory icons cover every item", async () => {
   }
 });
 
+testIf("potion-tinted item sprites accept a colour override", async () => {
+  const { registry, resolver } = await workspace();
+  const context = { resolver, getEmoji: (name: string) => registry.get(name) };
+  for (const item of ["potion", "splash_potion", "lingering_potion", "tipped_arrow"]) {
+    const def = registry.get(item);
+    expect(def?.kind, item).toBe("sprite");
+    if (!def || def.kind !== "sprite") continue;
+    expect(def.potionTintLayers, item).toEqual([0]);
+    const plain = renderEmoji(def, context, { size: 32 }).png;
+    const tinted = renderEmoji(def, context, { size: 32, tint: "#ff0000" }).png;
+    expect(tinted.equals(plain), item).toBe(false);
+  }
+  const icon = buildInventoryIcons(resolver, registry.itemEmojis, { items: ["tipped_arrow"] }).icons[0];
+  expect(icon?.kind === "sprite" && icon.potionTintLayers).toEqual([0]);
+});
+
 testIf("every inventory icon renders", async () => {
   const { registry, resolver } = await workspace();
   const result = buildInventoryIcons(resolver, registry.itemEmojis);

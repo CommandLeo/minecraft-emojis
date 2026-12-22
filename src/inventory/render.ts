@@ -43,9 +43,18 @@ export function renderInventoryIcon(
   context: RenderContext,
   options: RenderOptions,
 ): RenderedImage {
+  if (options.tint !== undefined && icon.kind !== "sprite") {
+    throw new Error(`inventory icon ${icon.item}: tint requires a potion-tinted item sprite`);
+  }
   if (icon.kind === "sprite") {
     const image = renderEmoji(
-      { name: icon.item, kind: "sprite", textures: icon.textures, tints: icon.tints },
+      {
+        name: icon.item,
+        kind: "sprite",
+        textures: icon.textures,
+        tints: icon.tints,
+        potionTintLayers: icon.potionTintLayers,
+      },
       context,
       options,
     );

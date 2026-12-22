@@ -22,6 +22,8 @@ Run `list-blocks` to see the status of every block, or `inspect-block` to debug 
 
 The generator also reads `items/*.json`. An item whose definition resolves to a flat `builtin/generated` model becomes an item sprite built from its `layer0...N` textures, sampled nearest-neighbour at the output size. The generator applies constant and numeric default tints per layer. Items without a flat inventory model fall back to the block emoji for the same id (logs, chests, banners and similar).
 
+Flat item sprites whose item model has a `minecraft:potion` tint accept a `tint` render option (`#rgb` or `#rrggbb`) in `renderEmoji` and `renderInventoryIcon`. It replaces only potion-tinted layers, so a tipped arrow gets a coloured head while its shaft keeps its normal colours. Other layers and tints stay unchanged, and omitting the option keeps the default render. The caller supplies the colour and output name; no potion types are generated automatically. Block models, special icons and sprites without a potion tint reject the option.
+
 An item sprite named after an item that has no block form keeps the plain item id (`apple`, `diamond_sword`). An item that also names a block always gets an `_item` suffix (`acacia_sapling_item`, `torch_item`, `barrier_item`), so the sprite never stands in for the block emoji. Both stay in the set. `registry.itemEmojis` maps every item id to its item sprite, block emoji or same-named hand-built model. `shield` is the one hand-built model with no block form, so it maps straight to `shield`. The four rail items are the one sprite exception. Their flat icons are the same picture as the straight rail top view, so they map to `rail_straight_top` and the powered, detector and activator equivalents.
 
 ## Inventory icons

@@ -48,6 +48,8 @@ export interface SpriteDef extends BaseDef {
   textures: string[];
   /** Per-layer tint, indexed like the model's tint indices. */
   tints?: Array<Rgb | null>;
+  /** Layer indices whose tint comes from the item's potion contents. */
+  potionTintLayers?: number[];
 }
 
 export type EmojiDef = BlockDef | ModelDef | RotateDef | SpriteDef;
