@@ -1,3 +1,4 @@
+import type { DyeColor } from "#core/config";
 import type { Element, Model } from "#packs/model";
 import type { Rgb } from "#packs/tint";
 import type { View } from "#render/math";
@@ -28,11 +29,17 @@ export interface BlockDef extends BaseDef {
   fallback?: boolean;
 }
 
+export type BannerSurface = "banner" | "shield";
+
 export interface ModelDef extends BaseDef {
   kind: "model";
   model: Model;
   /** Tints indexed by a face's `tintindex`, used to dye banner cloth. */
   tints?: Array<Rgb | null>;
+  /** Base dye colour for generated banners; enables custom pattern layers. */
+  bannerColor?: DyeColor;
+  /** How banner options apply to this model: banner cloth or a shield banner. */
+  bannerSurface?: BannerSurface;
 }
 
 export interface RotateDef extends BaseDef {

@@ -33,6 +33,8 @@ export interface Part {
   transform?: Affine;
   /** Inventory GUI light: "front" leaves every face at full brightness. */
   light?: "front" | "side";
+  /** In-memory textures replacing resolved model texture refs. */
+  textureOverrides?: Readonly<Record<string, Tex>>;
 }
 
 export interface ProjectionOptions {
@@ -127,7 +129,7 @@ export function projectParts(parts: Part[], getTex: TextureGetter, options: Proj
 
         const tint = faceTint(part, element, dir);
         const resolved = resolveTextureRef(model, face.texture);
-        const texture = resolved ? getTex(resolved, tint) : null;
+        const texture = resolved ? (part.textureOverrides?.[resolved] ?? getTex(resolved, tint)) : null;
         if (!texture) continue;
 
         const indices = FACE_CORNERS[dir];

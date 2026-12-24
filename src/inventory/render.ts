@@ -1,4 +1,5 @@
 import { premultipliedToRgba, encodeRgba } from "#core/png";
+import { composeBannerSurface } from "#emoji/banner-patterns";
 import {
   blockParts,
   EmptyRenderError,
@@ -8,6 +9,7 @@ import {
   type RenderContext,
   type RenderOptions,
 } from "#emoji/render";
+import type { Tex } from "#packs/texture";
 import { projectParts, type Part } from "#render/project";
 
 import { partTransform, specialDisplay, type InventoryIcon } from "./icons.ts";
@@ -46,6 +48,10 @@ export function renderInventoryIcon(
   if (options.tint !== undefined && icon.kind !== "sprite") {
     throw new Error(`inventory icon ${icon.item}: tint requires a potion-tinted item sprite`);
   }
+  const wantsBanner = options.bannerPatterns !== undefined || options.bannerColor !== undefined;
+  if (wantsBanner && icon.kind !== "special") {
+    throw new Error(`inventory icon ${icon.item}: bannerPatterns/bannerColor requires a banner or shield icon`);
+  }
   if (icon.kind === "sprite") {
     const image = renderEmoji(
       {
@@ -64,6 +70,19 @@ export function renderInventoryIcon(
   if (icon.kind === "special") {
     const def = context.getEmoji(icon.emoji);
     if (!def) throw new Error(`inventory icon ${icon.item}: unknown emoji ${icon.emoji}`);
+    let textureOverrides: Record<string, Tex> | undefined;
+    if (wantsBanner) {
+      if (def.kind !== "model" || !def.bannerSurface) {
+        throw new Error(`inventory icon ${icon.item}: bannerPatterns/bannerColor requires a banner or shield icon`);
+      }
+      const override = composeBannerSurface(
+        context.resolver,
+        def.bannerSurface,
+        options.bannerColor ?? def.bannerColor,
+        options.bannerPatterns,
+      );
+      if (override) textureOverrides = { [override.ref]: override.texture };
+    }
     if (def.kind === "sprite") {
       const image = renderEmoji(def, context, options);
       return { ...image, view: "gui" };
@@ -76,7 +95,7 @@ export function renderInventoryIcon(
     const transform = partTransform([], display);
     const parts: Part[] =
       def.kind === "model"
-        ? [{ model: def.model, tints: def.tints, transform, light: icon.light }]
+        ? [{ model: def.model, tints: def.tints, transform, light: icon.light, textureOverrides }]
         : blockParts(def, context.resolver).map(part => ({ ...part, transform, light: icon.light }));
     return renderGuiParts(parts, context, icon.item, options);
   }

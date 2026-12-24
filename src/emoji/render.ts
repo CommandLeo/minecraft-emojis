@@ -1,3 +1,4 @@
+import type { DyeColor } from "#core/config";
 import { parseColor, rotateImage } from "#core/image";
 import { encodeRgba, premultipliedToRgba, type RgbaImage } from "#core/png";
 import type { PackResolver } from "#packs/resolver";
@@ -5,6 +6,7 @@ import type { Tex } from "#packs/texture";
 import type { View } from "#render/math";
 import { projectParts, type Part, type Projection } from "#render/project";
 
+import { composeBannerSurface, type BannerPatternLayer } from "./banner-patterns.ts";
 import type { EmojiDef } from "./types.ts";
 
 export interface RenderOptions {
@@ -12,6 +14,10 @@ export interface RenderOptions {
   shading?: boolean;
   /** Overrides item layers tinted by potion contents (#rgb or #rrggbb). */
   tint?: string;
+  /** Overlays pattern layers on a generated banner or shield in order. */
+  bannerPatterns?: readonly BannerPatternLayer[];
+  /** Overrides the banner base colour, or sets the banner colour on a shield. */
+  bannerColor?: DyeColor;
 }
 
 export interface RenderedImage {
@@ -190,6 +196,18 @@ export function renderEmoji(def: EmojiDef, context: RenderContext, options: Rend
     }
     override = parseColor(options.tint);
   }
+  let bannerOverride: { ref: string; texture: Tex } | undefined;
+  if (options.bannerPatterns !== undefined || options.bannerColor !== undefined) {
+    if (def.kind !== "model" || !def.bannerSurface) {
+      throw new Error(`emoji ${def.name}: bannerPatterns/bannerColor requires a banner or shield model`);
+    }
+    bannerOverride = composeBannerSurface(
+      context.resolver,
+      def.bannerSurface,
+      options.bannerColor ?? def.bannerColor,
+      options.bannerPatterns,
+    );
+  }
 
   switch (def.kind) {
     case "sprite":
@@ -200,7 +218,19 @@ export function renderEmoji(def: EmojiDef, context: RenderContext, options: Rend
       return rotateRendered(renderEmoji(source, context, options, depth + 1), def.angle);
     }
     case "model":
-      return renderParts(def, [{ model: def.model, tint: def.tint ?? null, tints: def.tints }], context, options);
+      return renderParts(
+        def,
+        [
+          {
+            model: def.model,
+            tint: def.tint ?? null,
+            tints: def.tints,
+            textureOverrides: bannerOverride ? { [bannerOverride.ref]: bannerOverride.texture } : undefined,
+          },
+        ],
+        context,
+        options,
+      );
     case "block":
       return renderParts(def, blockParts(def, context.resolver), context, options);
   }

@@ -88,6 +88,20 @@ export function fixturePack(): FixturePack {
     "item/test_blank": makePng(16, 16, () => [0, 0, 0, 0]),
     // 2x2 grass colormap: temperature/downfall pick one of the four pixels.
     "colormap/grass": makePng(2, 2, (x, y) => [x === 0 ? 10 : 20, y === 0 ? 30 : 40, 50, 255]),
+    // Banner cloth masks for custom pattern rendering.
+    "entity/banner/base": makePng(64, 64, () => [255, 255, 255, 255]),
+    "entity/banner/test_pattern": makePng(64, 64, x => (x >= 11 && x <= 21 ? [255, 255, 255, 255] : [0, 0, 0, 0])),
+    "entity/banner/test_soft": makePng(64, 64, () => [255, 255, 255, 128]),
+    "entity/banner/test_small": makePng(16, 16, () => [255, 255, 255, 255]),
+    "entity/shield/shield_base": makePng(64, 64, () => [10, 20, 30, 255]),
+    "entity/shield/shield_base_nopattern": makePng(64, 64, () => [40, 50, 60, 255]),
+    "entity/shield/base": makePng(64, 64, (x, y) =>
+      x >= 2 && x <= 11 && y >= 2 && y <= 21 ? [255, 255, 255, 255] : [0, 0, 0, 0],
+    ),
+    "entity/shield/test_pattern": makePng(64, 64, (x, y) =>
+      x >= 5 && x <= 7 && y >= 5 && y <= 7 ? [255, 255, 255, 255] : [0, 0, 0, 0],
+    ),
+    "entity/shield/test_small": makePng(16, 16, () => [255, 255, 255, 255]),
   };
   for (const [name, buffer] of Object.entries(textures)) {
     write(`assets/minecraft/textures/${name}.png`, buffer);

@@ -1,30 +1,10 @@
-import { DYE_COLORS, type DyeColor } from "#core/config";
+import { DYE_COLORS } from "#core/config";
 import type { EmojiDef } from "#emoji/types";
 import type { Dir, Element, Model, Vec3 } from "#packs/model";
-import type { Rgb } from "#packs/tint";
 import { DIR_VECTORS } from "#render/math";
 
+import { DYE_TINTS } from "../banner-patterns.ts";
 import { bounds, boxCorners, dirFromVector, entityUpFaces, remapFaces } from "./entity-box.ts";
-
-/** Vanilla DyeColor.getTextureDiffuseColor values. */
-const DYE_TINTS: Record<DyeColor, Rgb> = {
-  white: [250, 250, 250],
-  orange: [249, 128, 29],
-  magenta: [199, 78, 189],
-  light_blue: [58, 179, 218],
-  yellow: [254, 216, 61],
-  lime: [128, 199, 31],
-  pink: [243, 139, 170],
-  gray: [71, 79, 82],
-  light_gray: [157, 157, 151],
-  cyan: [22, 156, 156],
-  purple: [137, 50, 184],
-  blue: [60, 68, 170],
-  brown: [131, 84, 50],
-  green: [94, 124, 22],
-  red: [176, 46, 38],
-  black: [29, 29, 33],
-};
 
 interface LocalBox {
   from: Vec3;
@@ -112,24 +92,32 @@ export function bannerDefs(): EmojiDef[] {
     defs.push({
       name: `${color}_banner`,
       kind: "model",
+      bannerColor: color,
+      bannerSurface: "banner",
       model: bannerModel(STANDING_BOXES, "front", STANDING_SHIFT),
       tints,
     });
     defs.push({
       name: `${color}_banner_left`,
       kind: "model",
+      bannerColor: color,
+      bannerSurface: "banner",
       model: bannerModel(STANDING_BOXES, "left", STANDING_SHIFT),
       tints,
     });
     defs.push({
       name: `${color}_banner_right`,
       kind: "model",
+      bannerColor: color,
+      bannerSurface: "banner",
       model: bannerModel(STANDING_BOXES, "right", STANDING_SHIFT),
       tints,
     });
     defs.push({
       name: `${color}_wall_banner_front`,
       kind: "model",
+      bannerColor: color,
+      bannerSurface: "banner",
       model: bannerModel(WALL_BOXES, "front", WALL_SHIFT),
       tints,
       covers: [`${color}_wall_banner`],
@@ -137,6 +125,8 @@ export function bannerDefs(): EmojiDef[] {
     defs.push({
       name: `${color}_wall_banner_left`,
       kind: "model",
+      bannerColor: color,
+      bannerSurface: "banner",
       model: bannerModel(WALL_BOXES, "right", WALL_SHIFT),
       tints,
       covers: [`${color}_wall_banner`],
@@ -144,6 +134,8 @@ export function bannerDefs(): EmojiDef[] {
     defs.push({
       name: `${color}_wall_banner_right`,
       kind: "model",
+      bannerColor: color,
+      bannerSurface: "banner",
       model: bannerModel(WALL_BOXES, "left", WALL_SHIFT),
       tints,
       covers: [`${color}_wall_banner`],

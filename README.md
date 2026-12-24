@@ -54,12 +54,6 @@ const { rendered, manifest } = await runRender(names, { size: "32" });
 
 Pass `out` to write `<out>/emojis/*.png` and `<out>/manifest.json`. Library calls are silent by default; pass `silent: false` for the header, progress bar and recap, or `silent: false, json: true` for JSON logs.
 
-To colour a flat item whose model uses a potion tint, pass `tint` to `renderEmoji` or `renderInventoryIcon`:
-
-```ts
-const image = renderEmoji(def, context, { size: 32, tint: "#f82423" });
-```
-
 ## Development
 
 ```bash

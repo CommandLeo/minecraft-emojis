@@ -20,6 +20,8 @@ export {
   DYE_COLORS,
 } from "#core/config";
 export type { DyeColor, InlinePackSource, PackSpec } from "#core/config";
+export type { BannerPatternLayer } from "#emoji/banner-patterns";
+export { OMINOUS_BANNER, type BannerPreset } from "#emoji/banner-presets";
 export { buildInventoryIcons } from "#inventory/icons";
 export { renderInventoryIcon } from "#inventory/render";
 export {
@@ -34,4 +36,4 @@ export { runRenderInventory, type InventoryCliOptions, type InventoryRenderResul
 export { runRenderSheet, type SheetCliOptions } from "#commands/sheet";
 export type { InventoryIcon, InventoryPart, InventoryResult, SkippedItem } from "#inventory/icons";
 export type { View } from "#render/math";
-export type { BlockDef, EmojiDef, ModelDef, RotateDef, SkippedBlock, SpriteDef } from "#emoji/types";
+export type { BannerSurface, BlockDef, EmojiDef, ModelDef, RotateDef, SkippedBlock, SpriteDef } from "#emoji/types";

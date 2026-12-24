@@ -42,5 +42,5 @@ function shieldModel(): Model {
 }
 
 export function shieldDefs(): EmojiDef[] {
-  return [{ name: "shield", kind: "model", model: shieldModel() }];
+  return [{ name: "shield", kind: "model", bannerSurface: "shield", model: shieldModel() }];
 }

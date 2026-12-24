@@ -22,7 +22,7 @@ Hanging signs use `<wood>_hanging_sign_front` and `<wood>_hanging_sign_side`. Wa
 
 Skulls and heads come as the regular `<mob>_head` or `<mob>_skull` with `<mob>_head_left` and `_right`, plus the wall-mounted `<mob>_wall_head_front`, `<mob>_wall_head_left` and `_right` (or the matching `_skull` names). Player heads use the bundled Steve skin.
 
-Banners are cropped to their top 16 px: `<color>_banner` for the standing front, `<color>_banner_left` and `_right` for its edge-on sides, `<color>_wall_banner_front` for the wall-mounted face, and `<color>_wall_banner_left` and `_right` for the wall mounts seen edge-on. The generator dyes the cloth with the vanilla banner color. It does not render patterns.
+Banners are cropped to their top 16 px: `<color>_banner` for the standing front, `<color>_banner_left` and `_right` for its edge-on sides, `<color>_wall_banner_front` for the wall-mounted face, and `<color>_wall_banner_left` and `_right` for the wall mounts seen edge-on. The generator dyes the cloth with the vanilla banner color and does not generate patterned variants. Custom patterns are rendered on demand with the `bannerPatterns` option and keep the caller's output name.
 
 Walls, fences, panes and bars get `_left`, `_right` and `_double` connection variants. The unconnected state keeps the plain block name (`iron_bars`, `oak_fence`). Wall arms use the low connection so the center post stands slightly higher. Beds are two halves only, `<color>_bed_foot` and `<color>_bed_head`. They have no front view. The head half uses the pillow texture. Coral wall fans come as `_left` and `_right`, seen from above because they are flat. The regular fan keeps its front view.
 

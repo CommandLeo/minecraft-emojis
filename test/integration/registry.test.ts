@@ -6,6 +6,7 @@ import { readJson } from "#core/cache";
 import { DEFAULT_RESOURCE_PACKS } from "#core/config";
 import { setSilent } from "#core/log";
 import { decodePng } from "#core/png";
+import { OMINOUS_BANNER } from "#emoji/banner-presets";
 import { baseBlockNames } from "#emoji/generate";
 import { buildEmojiRegistry, type EmojiRegistry } from "#emoji/registry";
 import { EmptyRenderError, renderEmoji } from "#emoji/render";
@@ -465,6 +466,68 @@ testIf("potion-tinted item sprites accept a colour override", async () => {
   }
   const icon = buildInventoryIcons(resolver, registry.itemEmojis, { items: ["tipped_arrow"] }).icons[0];
   expect(icon?.kind === "sprite" && icon.potionTintLayers).toEqual([0]);
+});
+
+testIf("custom banner patterns render in emoji and inventory poses", async () => {
+  const { registry, resolver } = await workspace();
+  const context = { resolver, getEmoji: (name: string) => registry.get(name) };
+  const bannerPatterns = [
+    { pattern: "creeper", color: "black" as const },
+    { pattern: "border", color: "red" as const },
+  ];
+  for (const name of ["white_banner", "white_wall_banner_front"]) {
+    const def = registry.get(name);
+    if (!def) throw new Error(`missing ${name}`);
+    const plain = renderEmoji(def, context, { size: 32 }).png;
+    const patterned = renderEmoji(def, context, { size: 32, bannerPatterns }).png;
+    expect(patterned.equals(plain), name).toBe(false);
+  }
+  for (const name of ["white_banner_left", "white_banner_right", "white_wall_banner_left", "white_wall_banner_right"]) {
+    const def = registry.get(name);
+    if (!def) throw new Error(`missing ${name}`);
+    expect(() => renderEmoji(def, context, { size: 32, bannerPatterns }), name).not.toThrow();
+  }
+  const icon = buildInventoryIcons(resolver, registry.itemEmojis, { items: ["white_banner"] }).icons[0];
+  if (!icon) throw new Error("missing white_banner inventory icon");
+  const plain = renderInventoryIcon(icon, context, { size: 64 }).png;
+  const patterned = renderInventoryIcon(icon, context, { size: 64, bannerPatterns }).png;
+  expect(patterned.equals(plain)).toBe(false);
+});
+
+testIf("the ominous banner preset renders", async () => {
+  const { registry, resolver } = await workspace();
+  const context = { resolver, getEmoji: (name: string) => registry.get(name) };
+  const def = registry.get(`${OMINOUS_BANNER.base}_banner`);
+  if (!def) throw new Error("missing ominous base banner");
+  const plain = renderEmoji(def, context, { size: 32 }).png;
+  const ominous = renderEmoji(def, context, { size: 32, bannerPatterns: OMINOUS_BANNER.patterns }).png;
+  expect(ominous.equals(plain)).toBe(false);
+});
+
+testIf("shield banners render in emoji and inventory poses", async () => {
+  const { registry, resolver } = await workspace();
+  const context = { resolver, getEmoji: (name: string) => registry.get(name) };
+  const def = registry.get("shield");
+  if (!def) throw new Error("missing shield emoji");
+  const bannerPatterns = [
+    { pattern: "creeper", color: "light_blue" as const },
+    { pattern: "border", color: "white" as const },
+  ];
+  const plain = renderEmoji(def, context, { size: 64 }).png;
+  const dyed = renderEmoji(def, context, { size: 64, bannerColor: "black" }).png;
+  const patterned = renderEmoji(def, context, { size: 64, bannerColor: "black", bannerPatterns }).png;
+  expect(dyed.equals(plain)).toBe(false);
+  expect(patterned.equals(dyed)).toBe(false);
+
+  const icon = buildInventoryIcons(resolver, registry.itemEmojis, { items: ["shield"] }).icons[0];
+  if (!icon) throw new Error("missing shield inventory icon");
+  const inventoryPlain = renderInventoryIcon(icon, context, { size: 64 }).png;
+  const inventoryPatterned = renderInventoryIcon(icon, context, {
+    size: 64,
+    bannerColor: "black",
+    bannerPatterns,
+  }).png;
+  expect(inventoryPatterned.equals(inventoryPlain)).toBe(false);
 });
 
 testIf("every inventory icon renders", async () => {
